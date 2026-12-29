@@ -47,16 +47,16 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        if (!overlayViewManager.canDrawOverlays()) {
-            overlayViewManager.showPermissionRequestDialog(supportFragmentManager, R.string.app_name)
+        if (!canDrawOverlays()) {
+            OverlayPermissionDialogFragment.show(supportFragmentManager)
         }
 
         binding = DataBindingUtil.setContentView(this, R.layout.activity_main)
         binding.root.applySystemBarPadding()
-        binding.canDrawOverlays = overlayViewManager.canDrawOverlays()
+        binding.canDrawOverlays = canDrawOverlays()
         binding.expandHowToSetUp = true
         binding.expandHowToUse = true
-        binding.maxImageWidth = overlayViewManager.displayWidth * 2 / 3
+        binding.maxImageWidth = resources.displayMetrics.widthPixels * 2 / 3
 
         if (savedInstanceState == null) {
             requestAgeSignal(this)
@@ -66,13 +66,13 @@ class MainActivity : AppCompatActivity() {
     override fun onRestart() {
         super.onRestart()
         handler.postDelayed({
-            binding.canDrawOverlays = overlayViewManager.canDrawOverlays()
+            binding.canDrawOverlays = canDrawOverlays()
         }, 500)
     }
 
     fun onClick(view: View) {
         when (view.id) {
-            R.id.btn_requestPermission -> overlayViewManager.requestOverlayPermission()
+            R.id.btn_requestPermission -> openOverlayPermissionSettings()
         }
     }
 
@@ -93,6 +93,8 @@ class MainActivity : AppCompatActivity() {
         }
         return super.onOptionsItemSelected(item)
     }
+
+    private fun canDrawOverlays() = overlayViewManager.overlayPermission().isGranted(this)
 
     private fun openUrl(url: String) {
         try {

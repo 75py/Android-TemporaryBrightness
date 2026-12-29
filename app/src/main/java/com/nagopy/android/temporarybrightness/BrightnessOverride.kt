@@ -24,7 +24,12 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.Handler
 import android.view.LayoutInflater
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.widget.SeekBar
+import com.nagopy.android.overlayviewmanager.OverlayResult
+import com.nagopy.android.overlayviewmanager.OverlaySpec
+import com.nagopy.android.overlayviewmanager.OverlayState
+import com.nagopy.android.overlayviewmanager.OverlayTouchMode
 import com.nagopy.android.overlayviewmanager.OverlayViewManager
 import com.nagopy.android.temporarybrightness.databinding.ViewOverrideBinding
 import timber.log.Timber
@@ -34,7 +39,7 @@ class BrightnessOverride @Inject constructor(
         private val context: Context,
         private val userSettings: UserSettings,
         private val handler: Handler,
-        private val overlayViewManager: OverlayViewManager
+        overlayViewManager: OverlayViewManager
 ) : SeekBar.OnSeekBarChangeListener {
 
     private val binding = ViewOverrideBinding.inflate(LayoutInflater.from(context)).apply {
@@ -42,11 +47,15 @@ class BrightnessOverride @Inject constructor(
         brightness = userSettings.getOverrideBrightness()
     }
 
-    val overlayView = overlayViewManager.newOverlayView(binding.root)
-            .setWidth(overlayViewManager.displayWidth)
-            .setTouchable(true)
-            .setAlpha(0.8f)
-            .setScreenBrightness(binding.brightness / 255f)
+    val overlayView = overlayViewManager.newOverlayView(
+            binding.root,
+            OverlaySpec(
+                    width = MATCH_PARENT,
+                    touchMode = OverlayTouchMode.INTERACTIVE,
+                    alpha = SEEK_BAR_ALPHA,
+                    screenBrightness = binding.brightness / 255f
+            )
+    )
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -56,30 +65,30 @@ class BrightnessOverride @Inject constructor(
 
     private var isTouchingSeekBar = false
 
-    fun startOverride() {
+    /** Returns whether the override has started. */
+    fun startOverride(): Boolean {
         isTouchingSeekBar = false
-        overlayView.setAlpha(0.8f)
-                .setTouchable(true)
-                .setWidth(overlayViewManager.displayWidth)
-                .show()
+        updateSpec { copy(alpha = SEEK_BAR_ALPHA, touchMode = OverlayTouchMode.INTERACTIVE) }
+        if (!overlayView.show().logFailure("show").isSuccess) return false
         overlayView.view.alpha = 1f
         handler.postDelayed({
-            if (overlayView.isVisible && !isTouchingSeekBar) {
+            if (isEnabled() && !isTouchingSeekBar) {
                 startAlphaAnimation(500, 0)
             }
         }, 5000)
         context.registerReceiver(receiver, IntentFilter(Intent.ACTION_SCREEN_OFF))
+        return true
     }
 
     fun stopOverride() {
-        overlayView.hide()
+        overlayView.hide().logFailure("hide")
         context.unregisterReceiver(receiver)
     }
 
-    fun isEnabled() = overlayView.isVisible
+    fun isEnabled() = overlayView.state == OverlayState.ATTACHED
 
     override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-        overlayView.setScreenBrightness(progress / 255f).update()
+        updateSpec { copy(screenBrightness = progress / 255f) }
         userSettings.updateOverrideBrightness(progress)
     }
 
@@ -96,17 +105,31 @@ class BrightnessOverride @Inject constructor(
     }
 
     private fun startAlphaAnimation(duration: Long, delay: Long) {
-        overlayView.setTouchable(false).update()
+        updateSpec { copy(touchMode = OverlayTouchMode.PASS_THROUGH) }
         overlayView.view.animate()
                 .alpha(0f)
                 .setDuration(duration)
                 .setListener(object : AnimatorListenerAdapter() {
                     override fun onAnimationEnd(animator: Animator) {
-                        overlayView.setAlpha(0f).update()
+                        updateSpec { copy(alpha = 0f) }
                     }
                 })
                 .setStartDelay(delay)
                 .start()
+    }
+
+    private fun updateSpec(change: OverlaySpec.() -> OverlaySpec) {
+        overlayView.update(overlayView.spec.change()).logFailure("update")
+    }
+
+    private fun OverlayResult.logFailure(operation: String) = apply {
+        if (!isSuccess) {
+            Timber.w(cause, "Failed to %s the overlay: %s", operation, failure)
+        }
+    }
+
+    companion object {
+        private const val SEEK_BAR_ALPHA = 0.8f
     }
 
 }

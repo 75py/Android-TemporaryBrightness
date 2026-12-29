@@ -62,7 +62,7 @@ dependencies {
     implementation 'androidx.preference:preference-ktx:1.2.1'
     implementation 'com.jakewharton.timber:timber:4.7.1'
 
-    implementation 'com.github.75py.Android-OverlayViewManager:overlayviewmanager:2.0.0'
+    implementation 'com.github.75py:Android-OverlayViewManager:9ac1409086'
 
     // Hilt
     implementation "com.google.dagger:hilt-android:2.57.2"
