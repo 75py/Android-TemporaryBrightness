@@ -57,6 +57,10 @@ class MainActivity : AppCompatActivity() {
         binding.expandHowToSetUp = true
         binding.expandHowToUse = true
         binding.maxImageWidth = overlayViewManager.displayWidth * 2 / 3
+
+        if (savedInstanceState == null) {
+            requestAgeSignal(this)
+        }
     }
 
     override fun onRestart() {
