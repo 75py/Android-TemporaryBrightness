@@ -16,6 +16,7 @@
 
 package com.nagopy.android.temporarybrightness
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -29,6 +30,7 @@ import com.google.android.gms.oss.licenses.OssLicensesMenuActivity
 import com.nagopy.android.overlayviewmanager.OverlayViewManager
 import com.nagopy.android.temporarybrightness.databinding.ActivityMainBinding
 import dagger.hilt.android.AndroidEntryPoint
+import timber.log.Timber
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -50,10 +52,15 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding = DataBindingUtil.setContentView(this, R.layout.activity_main)
+        binding.root.applySystemBarPadding()
         binding.canDrawOverlays = overlayViewManager.canDrawOverlays()
         binding.expandHowToSetUp = true
         binding.expandHowToUse = true
         binding.maxImageWidth = overlayViewManager.displayWidth * 2 / 3
+
+        if (savedInstanceState == null) {
+            requestAgeSignal(this)
+        }
     }
 
     override fun onRestart() {
@@ -79,11 +86,20 @@ class MainActivity : AppCompatActivity() {
             R.id.menu_license -> {
                 startActivity(Intent(this, OssLicensesMenuActivity::class.java))
             }
+            R.id.menu_privacy_policy -> openUrl(getString(R.string.privacy_policy_url))
             R.id.menu_source_code -> {
-                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/75py/Android-TemporaryBrightness")))
+                openUrl("https://github.com/75py/Android-TemporaryBrightness")
             }
         }
         return super.onOptionsItemSelected(item)
+    }
+
+    private fun openUrl(url: String) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        } catch (e: ActivityNotFoundException) {
+            Timber.w(e, "No browser is available")
+        }
     }
 
 }

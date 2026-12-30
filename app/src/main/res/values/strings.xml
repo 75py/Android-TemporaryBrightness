@@ -39,6 +39,8 @@
     <string name="p_tap_qs_icon2">When you tap the Quick Settings icon again or turn off your screen, the overriding of the brightness is canceled.</string>
 
     <string name="action_more" translatable="false">More</string>
+    <string name="privacy_policy">Privacy policy</string>
+    <string name="privacy_policy_url" translatable="false">https://www.nagopy.com/privacy-policy/</string>
     <string name="open_source_license" translatable="false">Open source license</string>
     <string name="source_code" translatable="false">Source code</string>
 
