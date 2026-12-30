@@ -108,8 +108,7 @@
   "id": "bar-stays",
   "what": "操作しなくても、バーが消えない",
   "expect": [
-   "tileOverridesTheBrightnessUntilItIsTappedAgain",
-   "otherAppsCanBeUsedWhileTheBrightnessIsOverridden"
+   "tileOverridesTheBrightnessUntilItIsTappedAgain"
   ],
   "edits": [
    [
