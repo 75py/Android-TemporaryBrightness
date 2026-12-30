@@ -34,7 +34,9 @@ import com.nagopy.android.overlayviewmanager.OverlayViewManager
 import com.nagopy.android.temporarybrightness.databinding.ViewOverrideBinding
 import timber.log.Timber
 import javax.inject.Inject
+import javax.inject.Singleton
 
+@Singleton // The overlay outlives the tile service, so a new service must find the same one
 class BrightnessOverride @Inject constructor(
         private val context: Context,
         private val userSettings: UserSettings,

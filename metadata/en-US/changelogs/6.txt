@@ -1,3 +1,4 @@
 • Updated for Android 16.
+• Fixed the tile not being able to turn the override off some time after it was turned on.
 • Added a link to the privacy policy.
 • Only where the law requires it, such as California, the app now asks Google Play for an age range. The answer is not stored or used.
