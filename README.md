@@ -18,7 +18,8 @@ https://play.google.com/store/apps/details?id=com.nagopy.android.temporarybright
 
 `acceptance/` drives the release build on an emulator with Google Play, the way a person does:
 the overlay permission, the tile, the
-brightness bar, the end of the override when the screen turns off, the instructions, the links and the
+brightness bar, other apps behind it, the end of the override when the screen turns off, Japanese, the
+instructions, the links and the
 licenses. [GitHub Actions](.github/workflows/acceptance.yml) runs all of them for every pull
 request and for `main`. The latest results, with a screenshot of each step, are in the
 [acceptance-results](https://github.com/75py/Android-TemporaryBrightness/tree/acceptance-results) branch.

@@ -1,6 +1,7 @@
 package com.nagopy.android.temporarybrightness.acceptance
 
 import android.content.Intent
+import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -11,6 +12,7 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import org.junit.After
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -63,6 +65,9 @@ class AcceptanceTest {
     fun cleanUp() {
         device.executeShellCommand("cmd statusbar collapse")
         device.executeShellCommand("cmd statusbar remove-tile $TILE")
+        device.executeShellCommand("cmd locale set-app-locales $APP --user 0")
+        device.setOrientationNatural()
+        device.unfreezeRotation()
         device.wakeUp()
         device.executeShellCommand("wm dismiss-keyguard")
     }
@@ -119,6 +124,56 @@ class AcceptanceTest {
         waitForBrightness("back to $normal") { abs(it - normal) < 0.01f }
         assertTrue("The bar is still there", device.wait(Until.gone(SLIDER), TIMEOUT))
         screenshot("screen-on-again")
+    }
+
+    @Test
+    fun otherAppsCanBeUsedWhileTheBrightnessIsOverridden() {
+        startWithTile()
+        val bar = find(SLIDER).visibleBounds
+        dragTo(0.9f)
+        waitForBrightness("bright") { it > 0.8f }
+        val chosen = brightness()
+        assertTrue("The bar is still there", device.wait(Until.gone(SLIDER), TIMEOUT))
+        catchLinks()
+        instrumentation.context.startActivity(
+            Intent(Intent.ACTION_VIEW, Uri.parse(SOURCE_CODE)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+        assertOpensAddress(SOURCE_CODE)
+        // The invisible bar must not take the touches of the app behind it.
+        device.click(bar.centerX(), bar.centerY())
+        assertOpensAddress(LinkActivity.TAPPED)
+        waitForBrightness("the choice, $chosen") { abs(it - chosen) < 0.02f }
+        screenshot("other-app")
+        device.setOrientationLandscape()
+        waitForBrightness("the choice after a rotation, $chosen") { abs(it - chosen) < 0.02f }
+        screenshot("landscape")
+    }
+
+    @Test
+    fun tileDoesNothingWithoutThePermission() {
+        val normal = brightness()
+        device.executeShellCommand("cmd statusbar add-tile $TILE")
+        tapTile()
+        assertFalse("The bar is there", device.wait(Until.hasObject(SLIDER), SHORT))
+        waitForBrightness("unchanged, $normal") { abs(it - normal) < 0.01f }
+        device.executeShellCommand("cmd statusbar expand-settings")
+        find(TILE_BUTTON)
+        screenshot("tile")
+    }
+
+    @Test
+    fun japaneseIsShown() {
+        device.executeShellCommand("cmd locale set-app-locales $APP --user 0 --locales ja-JP")
+        openApp()
+        find(By.text("Temporary Brightnessは「他のアプリの上に重ねて表示」の許可が必要です。"))
+        screenshot("dialog")
+        allowOverlay()
+        openApp()
+        find(By.text("設定方法"))
+        screenshot("top")
+        find(By.pkg(APP).scrollable(true))
+            .scrollUntil(Direction.DOWN, Until.hasObject(By.textStartsWith("クイック設定パネルのアイコンをもう一度タップ")))
+        screenshot("end")
     }
 
     @Test
