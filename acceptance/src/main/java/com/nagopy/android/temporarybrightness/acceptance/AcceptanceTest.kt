@@ -184,8 +184,7 @@ class AcceptanceTest {
         openApp()
         find(By.text("設定方法"))
         screenshot("top")
-        scrollToTheEnd()
-        find(By.textStartsWith("クイック設定パネルのアイコンをもう一度タップ"))
+        scrollToTheEnd(By.textStartsWith("クイック設定パネルのアイコンをもう一度タップ"))
         screenshot("end")
     }
 
@@ -195,8 +194,7 @@ class AcceptanceTest {
         openApp()
         find(By.text("How to set up"))
         screenshot("top")
-        scrollToTheEnd()
-        find(By.textStartsWith("When you tap the Quick Settings icon again"))
+        scrollToTheEnd(By.textStartsWith("When you tap the Quick Settings icon again"))
         screenshot("end")
     }
 
@@ -325,12 +323,19 @@ class AcceptanceTest {
     }
 
     /** Really to the end, so that every run takes the same picture. */
-    private fun scrollToTheEnd() {
+    private fun scrollToTheEnd(last: BySelector) {
         find(By.pkg(APP).scrollable(true))
-        repeat(4) {
+        fun swipeUp() {
             device.swipe(device.displayWidth / 2, device.displayHeight * 4 / 5, device.displayWidth / 2, device.displayHeight / 5, 10)
             device.waitForIdle()
         }
+        // On a busy machine, a swipe can move the page only a little.
+        for (swipe in 1..15) {
+            if (device.hasObject(last)) break
+            swipeUp()
+        }
+        find(last)
+        repeat(2) { swipeUp() }
     }
 
     private fun scrollTo(pkg: String, text: String): UiObject2 {
