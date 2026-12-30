@@ -81,7 +81,7 @@ class AcceptanceTest {
             if (!device.hasObject(By.pkg(APP))) device.pressBack()
             device.waitForIdle()
         }
-        val allowed = find(button("\"display over other apps\" is Allowed"))
+        val allowed = find(button("display over other apps is Allowed"))
         assertTrue("The button is still enabled", !allowed.isEnabled)
         screenshot("allowed")
     }
@@ -183,7 +183,10 @@ class AcceptanceTest {
         )
     }
 
-    /** What Android really uses for the screen, from 0 to 1. Screenshots do not show it. */
+    /**
+     * What Android really uses for the screen, from 0 to 1, and not only the setting. Screenshots do
+     * not show it.
+     */
     private fun brightness(): Float {
         val line = device.executeShellCommand("dumpsys display").lines().firstOrNull { CURRENT_BRIGHTNESS in it }
         assertNotNull("dumpsys display has no $CURRENT_BRIGHTNESS", line)
@@ -198,6 +201,9 @@ class AcceptanceTest {
             if (expected(now)) return
             Thread.sleep(POLL)
         } while (System.currentTimeMillis() < end)
+        output("brightness.txt").writeText(
+            device.executeShellCommand("dumpsys display").lines().filter { "rightness" in it }.joinToString("\n"),
+        )
         throw AssertionError("The brightness is $now, not $what")
     }
 
@@ -276,7 +282,7 @@ class AcceptanceTest {
         const val SETTINGS = "com.android.settings"
         const val SOURCE_CODE = "https://github.com/75py/Android-TemporaryBrightness"
         const val TILE = "$APP/$APP.TemporaryBrightnessTileService"
-        const val CURRENT_BRIGHTNESS = "mCachedBrightnessInfo.brightness="
+        const val CURRENT_BRIGHTNESS = "mCachedBrightnessInfo.adjustedBrightness="
         val TILE_BUTTON: BySelector = By.descContains("Override screen brightness").clickable(true)
         val SLIDER: BySelector = By.pkg(APP).clazz("android.widget.SeekBar")
         const val SETTLE = 1_500L
