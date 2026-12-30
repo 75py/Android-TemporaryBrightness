@@ -24,7 +24,7 @@
    [
     "app/src/main/java/com/nagopy/android/temporarybrightness/BrightnessOverride.kt",
     "                    screenBrightness = userSettings.getOverrideBrightness() / 255f\n            )\n        }",
-    "                    screenBrightness = -1f\n            )\n        }"
+    "                    screenBrightness = null\n            )\n        }"
    ]
   ]
  },
@@ -81,7 +81,7 @@
    [
     "app/src/main/java/com/nagopy/android/temporarybrightness/BrightnessOverride.kt",
     "IntentFilter(Intent.ACTION_SCREEN_OFF)",
-    "IntentFilter(Intent.ACTION_USER_PRESENT + \".none\")"
+    "IntentFilter(Intent.ACTION_SHUTDOWN)"
    ]
   ]
  },
@@ -106,14 +106,20 @@
  },
  {
   "id": "bar-stays",
-  "what": "操作しなくても、バーが消えない",
+  "what": "バーが、いつまでも消えない",
   "expect": [
-   "tileOverridesTheBrightnessUntilItIsTappedAgain"
+   "tileOverridesTheBrightnessUntilItIsTappedAgain",
+   "otherAppsCanBeUsedWhileTheBrightnessIsOverridden"
   ],
   "edits": [
    [
     "app/src/main/java/com/nagopy/android/temporarybrightness/BrightnessOverride.kt",
     "        startAlphaAnimation(500, 250)\n",
+    ""
+   ],
+   [
+    "app/src/main/java/com/nagopy/android/temporarybrightness/BrightnessOverride.kt",
+    "                startAlphaAnimation(500, 0)\n",
     ""
    ]
   ]
