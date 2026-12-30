@@ -1,0 +1,205 @@
+[
+ {
+  "id": "grant-button-dead",
+  "what": "「許可する」を押しても設定画面が開かない",
+  "expect": [
+   "firstLaunchLeadsToTheOverlayPermission"
+  ],
+  "edits": [
+   [
+    "app/src/main/java/com/nagopy/android/temporarybrightness/OverlayPermissionDialogFragment.kt",
+    "                requireActivity().openOverlayPermissionSettings()\n",
+    ""
+   ]
+  ]
+ },
+ {
+  "id": "brightness-unchanged",
+  "what": "タイルを押しても、明るさが変わらない",
+  "expect": [
+   "tileOverridesTheBrightnessUntilItIsTappedAgain",
+   "turningTheScreenOffEndsTheOverride"
+  ],
+  "edits": [
+   [
+    "app/src/main/java/com/nagopy/android/temporarybrightness/BrightnessOverride.kt",
+    "                    screenBrightness = userSettings.getOverrideBrightness() / 255f\n            )\n        }",
+    "                    screenBrightness = -1f\n            )\n        }"
+   ]
+  ]
+ },
+ {
+  "id": "slider-dead",
+  "what": "バーを動かしても、明るさが変わらない",
+  "expect": [
+   "tileOverridesTheBrightnessUntilItIsTappedAgain",
+   "otherAppsCanBeUsedWhileTheBrightnessIsOverridden"
+  ],
+  "edits": [
+   [
+    "app/src/main/java/com/nagopy/android/temporarybrightness/BrightnessOverride.kt",
+    "        updateSpec { copy(screenBrightness = progress / 255f) }\n",
+    ""
+   ]
+  ]
+ },
+ {
+  "id": "tile-does-not-stop",
+  "what": "もう一度タイルを押しても、元の明るさに戻らない",
+  "expect": [
+   "tileOverridesTheBrightnessUntilItIsTappedAgain"
+  ],
+  "edits": [
+   [
+    "app/src/main/java/com/nagopy/android/temporarybrightness/TemporaryBrightnessTileService.kt",
+    "                brightnessOverride.stopOverride()\n",
+    ""
+   ]
+  ]
+ },
+ {
+  "id": "choice-forgotten",
+  "what": "最後に選んだ明るさを覚えていない",
+  "expect": [
+   "tileOverridesTheBrightnessUntilItIsTappedAgain"
+  ],
+  "edits": [
+   [
+    "app/src/main/java/com/nagopy/android/temporarybrightness/BrightnessOverride.kt",
+    "        userSettings.updateOverrideBrightness(progress)\n",
+    ""
+   ]
+  ]
+ },
+ {
+  "id": "screen-off-ignored",
+  "what": "画面を消しても、元の明るさに戻らない",
+  "expect": [
+   "turningTheScreenOffEndsTheOverride"
+  ],
+  "edits": [
+   [
+    "app/src/main/java/com/nagopy/android/temporarybrightness/BrightnessOverride.kt",
+    "IntentFilter(Intent.ACTION_SCREEN_OFF)",
+    "IntentFilter(Intent.ACTION_USER_PRESENT + \".none\")"
+   ]
+  ]
+ },
+ {
+  "id": "bar-blocks-touches",
+  "what": "見えなくなったバーが、ほかのアプリの操作をじゃまする",
+  "expect": [
+   "otherAppsCanBeUsedWhileTheBrightnessIsOverridden"
+  ],
+  "edits": [
+   [
+    "app/src/main/java/com/nagopy/android/temporarybrightness/BrightnessOverride.kt",
+    "updateSpec { copy(touchMode = OverlayTouchMode.PASS_THROUGH) }",
+    "updateSpec { copy(touchMode = OverlayTouchMode.INTERACTIVE) }"
+   ],
+   [
+    "app/src/main/java/com/nagopy/android/temporarybrightness/BrightnessOverride.kt",
+    "updateSpec { copy(alpha = 0f) }",
+    "updateSpec { copy(alpha = 0.01f) }"
+   ]
+  ]
+ },
+ {
+  "id": "bar-stays",
+  "what": "操作しなくても、バーが消えない",
+  "expect": [
+   "tileOverridesTheBrightnessUntilItIsTappedAgain",
+   "otherAppsCanBeUsedWhileTheBrightnessIsOverridden"
+  ],
+  "edits": [
+   [
+    "app/src/main/java/com/nagopy/android/temporarybrightness/BrightnessOverride.kt",
+    "        startAlphaAnimation(500, 250)\n",
+    ""
+   ]
+  ]
+ },
+ {
+  "id": "tile-crash-without-permission",
+  "what": "許可がなくても、タイルが使える状態で出る",
+  "expect": [
+   "tileDoesNothingWithoutThePermission"
+  ],
+  "edits": [
+   [
+    "app/src/main/java/com/nagopy/android/temporarybrightness/TemporaryBrightnessTileService.kt",
+    "            tile.state = STATE_UNAVAILABLE",
+    "            tile.state = STATE_INACTIVE"
+   ]
+  ]
+ },
+ {
+  "id": "japanese-missing",
+  "what": "日本語の文言が抜けて英語になる",
+  "expect": [
+   "japaneseIsShown"
+  ],
+  "edits": [
+   [
+    "app/src/main/res/values-ja/strings.xml",
+    "    <string name=\"h_how_to_set_up\">設定方法</string>\n",
+    ""
+   ]
+  ]
+ },
+ {
+  "id": "instructions-cut",
+  "what": "説明の最後の文が出ない",
+  "expect": [
+   "instructionsCanBeReadToTheEnd",
+   "japaneseIsShown"
+  ],
+  "edits": [
+   [
+    "app/src/main/res/layout/activity_main.xml",
+    "android:text=\"@string/p_tap_qs_icon2\"",
+    "android:text=\"\""
+   ]
+  ]
+ },
+ {
+  "id": "wrong-link",
+  "what": "ソースコードのリンクが違うページを開く",
+  "expect": [
+   "linksAndLicensesOpen"
+  ],
+  "edits": [
+   [
+    "app/src/main/java/com/nagopy/android/temporarybrightness/MainActivity.kt",
+    "\"https://github.com/75py/Android-TemporaryBrightness\"",
+    "\"https://github.com/75py\""
+   ]
+  ]
+ },
+ {
+  "id": "tile-not-translated",
+  "what": "端末を日本語にしても、タイルの表示が英語のまま",
+  "expect": [
+   "overrideStaysWhenTheDeviceChanges"
+  ],
+  "edits": [
+   [
+    "app/src/main/res/values-ja/strings.xml",
+    "    <string name=\"tile_label\">輝度を一時的に上書きする</string>\n",
+    ""
+   ]
+  ]
+ },
+ {
+  "id": "look-image-missing",
+  "what": "【見た目だけ】説明の画像が1枚出ない",
+  "expect": [],
+  "edits": [
+   [
+    "app/src/main/res/layout/activity_main.xml",
+    "android:src=\"@drawable/qs_edit\"",
+    "android:src=\"@null\""
+   ]
+  ]
+ }
+]

@@ -163,8 +163,9 @@ class AcceptanceTest {
         tapTile()
         assertFalse("The bar is there", device.wait(Until.hasObject(SLIDER), SHORT))
         waitForBrightness("unchanged, $normal") { abs(it - normal) < 0.01f }
-        device.executeShellCommand("cmd statusbar expand-settings")
-        find(TILE_BUTTON)
+        openTiles()
+        // Android shows a tile that cannot be used in grey and does not let anyone tap it.
+        assertFalse("The tile looks usable", find(TILE_BUTTON).isClickable)
         screenshot("tile")
     }
 
@@ -223,14 +224,14 @@ class AcceptanceTest {
         assertTrue("The bar is still there", device.wait(Until.gone(SLIDER), TIMEOUT))
         setLanguage("ja-JP")
         waitForBrightness("the choice in Japanese, $chosen") { abs(it - chosen) < 0.02f }
-        device.executeShellCommand("cmd statusbar expand-settings")
+        openTiles(JAPANESE_TILE)
         find(JAPANESE_TILE)
         screenshot("japanese-tile")
         device.executeShellCommand("cmd statusbar collapse")
         unfold()
         waitForBrightness("the choice on the inner display, $chosen") { abs(it - chosen) < 0.02f }
         screenshot("unfolded")
-        device.executeShellCommand("cmd statusbar expand-settings")
+        openTiles(JAPANESE_TILE)
         tap(JAPANESE_TILE)
         device.executeShellCommand("cmd statusbar collapse")
         waitForBrightness("back to $normal") { abs(it - normal) < 0.01f }
@@ -248,7 +249,7 @@ class AcceptanceTest {
     private fun startWithTile(screenshotOfTiles: Boolean = false) {
         allowOverlay()
         device.executeShellCommand("cmd statusbar add-tile $TILE")
-        device.executeShellCommand("cmd statusbar expand-settings")
+        openTiles()
         find(TILE_BUTTON)
         if (screenshotOfTiles) screenshot("tiles")
         tap(TILE_BUTTON)
@@ -257,7 +258,7 @@ class AcceptanceTest {
     }
 
     private fun tapTile() {
-        device.executeShellCommand("cmd statusbar expand-settings")
+        openTiles()
         tap(TILE_BUTTON)
         device.executeShellCommand("cmd statusbar collapse")
     }
@@ -329,6 +330,14 @@ class AcceptanceTest {
         return find(By.pkg(pkg).text(text))
     }
 
+    /** Android ignores the command while the panel is still closing. */
+    private fun openTiles(tile: BySelector = TILE_BUTTON) {
+        repeat(3) {
+            device.executeShellCommand("cmd statusbar expand-settings")
+            if (device.wait(Until.hasObject(tile), 2 * SHORT)) return
+        }
+    }
+
     /** Makes [LinkActivity] the browser. Call it before tapping a link. */
     private fun catchLinks() = device.executeShellCommand(
         "cmd role add-role-holder android.app.role.BROWSER ${instrumentation.context.packageName}",
@@ -364,7 +373,7 @@ class AcceptanceTest {
         }
         assertFalse("The emulator did not $command: $answer", "KO" in answer)
         val end = System.currentTimeMillis() + TIMEOUT
-        while (!expected(device.displaySizeDp.x)) {
+        while (!expected(device.displaySizeDp.run { minOf(x, y) })) {
             assertTrue(
                 "The display did not change after $command: ${device.displaySizeDp}, " +
                     device.executeShellCommand("cmd device_state state"),
@@ -393,13 +402,26 @@ class AcceptanceTest {
         device.waitForIdle()
     }
 
+    /**
+     * On a busy machine, Android can ask whether to close the home app, and this covers every other screen.
+     * Only for the home app: when the tested app does not respond, the test must fail.
+     */
+    private fun letTheHomeAppContinue() {
+        if (!device.hasObject(By.text("Pixel Launcher isn't responding"))) return
+        device.findObject(By.text("Wait"))?.click()
+        device.waitForIdle()
+    }
+
     private fun find(selector: BySelector): UiObject2 {
+        letTheHomeAppContinue()
         val found = device.wait(Until.findObject(selector), TIMEOUT)
         assertNotNull("Not on the screen: $selector", found)
         return found
     }
 
     private fun screenshot(step: String) {
+        // The same status bar each time, so that the screenshots of two runs can be compared.
+        for (demo in STATUS_BAR) device.executeShellCommand("am broadcast -a com.android.systemui.demo -e command $demo")
         device.waitForIdle()
         Thread.sleep(SETTLE) // Rotation, switches and tiles are drawn a little later.
         val file = output("%02d-%s.png".format(++shots, step))
@@ -429,6 +451,13 @@ class AcceptanceTest {
         const val TIMEOUT = 20_000L
         const val INNER_WIDTH_DP = 600
         const val CONSOLE_PORT = 5554
+        val STATUS_BAR = listOf(
+            "enter",
+            "clock -e hhmm 1200",
+            "network -e wifi show -e level 4 -e mobile hide",
+            "battery -e level 100 -e plugged false",
+            "notifications -e visible false",
+        )
         const val POLL = 500L
     }
 }
