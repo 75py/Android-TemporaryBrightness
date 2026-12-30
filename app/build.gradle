@@ -40,6 +40,12 @@ android {
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
+        // The release build, installable without the release key. Used by :acceptance only.
+        acceptance {
+            initWith release
+            signingConfig signingConfigs.debug
+            matchingFallbacks = ['release']
+        }
     }
     dataBinding {
         enabled = true

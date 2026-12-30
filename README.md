@@ -14,6 +14,18 @@ If you use "Temporary Brightness", overriding brightness stops automatically whe
 
 https://play.google.com/store/apps/details?id=com.nagopy.android.temporarybrightness
 
+## Acceptance tests
+
+`acceptance/` drives the release build on an emulator with Google Play, the way a person does:
+the overlay permission, the tile, the
+brightness bar, the end of the override when the screen turns off, the instructions, the links and the
+licenses. [GitHub Actions](.github/workflows/acceptance.yml) runs all of them for every pull
+request and for `main`. The latest results, with a screenshot of each step, are in the
+[acceptance-results](https://github.com/75py/Android-TemporaryBrightness/tree/acceptance-results) branch.
+
+If you change a screen or a feature, change its test in the same pull request. Not covered: real
+devices and a real age signal response.
+
 ## Release notes
 
 Every pull request that raises `versionCode` adds the Google Play release notes for that version,
