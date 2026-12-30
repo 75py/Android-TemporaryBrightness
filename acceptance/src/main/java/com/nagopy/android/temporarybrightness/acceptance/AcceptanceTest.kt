@@ -1,0 +1,287 @@
+package com.nagopy.android.temporarybrightness.acceptance
+
+import android.content.Intent
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.Direction
+import androidx.test.uiautomator.StaleObjectException
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
+import androidx.test.uiautomator.Until
+import org.junit.After
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TestName
+import org.junit.rules.TestWatcher
+import org.junit.runner.Description
+import org.junit.runner.RunWith
+import kotlin.math.abs
+import java.io.File
+import java.util.regex.Pattern
+
+/** One test per thing a person can do with the app. Every step leaves a screenshot. */
+@RunWith(AndroidJUnit4::class)
+class AcceptanceTest {
+    @get:Rule
+    val testName = TestName()
+
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val device = UiDevice.getInstance(instrumentation)
+    private var shots = 0
+
+    /** On a failure, keep what was on the screen and what the app logged. */
+    @get:Rule
+    val evidence = object : TestWatcher() {
+        override fun failed(e: Throwable, description: Description) {
+            // Without a screenshot, the rest still says what went wrong.
+            runCatching { screenshot("failed") }
+            device.dumpWindowHierarchy(output("screen.xml"))
+            output("log.txt").writeText(
+                device.executeShellCommand("logcat -d -s AgeSignal ActivityManager ActivityTaskManager AndroidRuntime"),
+            )
+        }
+    }
+
+    /** A fresh install: no permission, no saved brightness and no tile. */
+    @Before
+    fun startFresh() {
+        device.wakeUp()
+        device.executeShellCommand("wm dismiss-keyguard")
+        device.executeShellCommand("logcat -c")
+        device.executeShellCommand("pm clear $APP")
+        device.executeShellCommand("am force-stop $APP")
+        device.executeShellCommand("appops set $APP SYSTEM_ALERT_WINDOW default")
+        device.pressHome()
+    }
+
+    @After
+    fun cleanUp() {
+        device.executeShellCommand("cmd statusbar collapse")
+        device.executeShellCommand("cmd statusbar remove-tile $TILE")
+        device.wakeUp()
+        device.executeShellCommand("wm dismiss-keyguard")
+    }
+
+    @Test
+    fun firstLaunchLeadsToTheOverlayPermission() {
+        openApp()
+        find(By.text("Temporary Brightness needs \"display over other apps\" permission."))
+        screenshot("dialog")
+        tap(button("Grant permission"))
+        scrollTo(SETTINGS, "Tmp Brightness").click()
+        tap(By.pkg(SETTINGS).text("Allow display over other apps"))
+        screenshot("settings")
+        // From the settings of the app to the list of apps, and then to the app.
+        repeat(2) {
+            if (!device.hasObject(By.pkg(APP))) device.pressBack()
+            device.waitForIdle()
+        }
+        val allowed = find(button("\"display over other apps\" is Allowed"))
+        assertTrue("The button is still enabled", !allowed.isEnabled)
+        screenshot("allowed")
+    }
+
+    @Test
+    fun tileOverridesTheBrightnessUntilItIsTappedAgain() {
+        val normal = brightness()
+        startWithTile(screenshotOfTiles = true)
+        waitForBrightness("192 of 255, the first value") { abs(it - 192 / 255f) < 0.02f }
+        screenshot("started")
+
+        dragTo(0.1f)
+        waitForBrightness("dark") { it < 0.2f }
+        assertTrue("The bar is still there", device.wait(Until.gone(SLIDER), TIMEOUT))
+        val chosen = brightness()
+        assertTrue("The brightness did not stay without the bar: $chosen", chosen < 0.2f)
+        screenshot("bar-hidden")
+
+        tapTile()
+        waitForBrightness("back to $normal") { abs(it - normal) < 0.01f }
+        screenshot("stopped")
+        tapTile()
+        waitForBrightness("the last choice, $chosen") { abs(it - chosen) < 0.02f }
+    }
+
+    @Test
+    fun turningTheScreenOffEndsTheOverride() {
+        val normal = brightness()
+        startWithTile()
+        waitForBrightness("192 of 255, the first value") { abs(it - 192 / 255f) < 0.02f }
+        device.sleep()
+        Thread.sleep(SHORT)
+        device.wakeUp()
+        device.executeShellCommand("wm dismiss-keyguard")
+        waitForBrightness("back to $normal") { abs(it - normal) < 0.01f }
+        assertTrue("The bar is still there", device.wait(Until.gone(SLIDER), TIMEOUT))
+        screenshot("screen-on-again")
+    }
+
+    @Test
+    fun instructionsCanBeReadToTheEnd() {
+        allowOverlay()
+        openApp()
+        find(By.text("How to set up"))
+        screenshot("top")
+        find(By.pkg(APP).scrollable(true))
+            .scrollUntil(Direction.DOWN, Until.hasObject(By.textStartsWith("When you tap the Quick Settings icon again")))
+        find(By.textStartsWith("When you tap the Quick Settings icon again"))
+        screenshot("end")
+    }
+
+    @Test
+    fun linksAndLicensesOpen() {
+        allowOverlay()
+        openApp()
+        openMenu("Open source license")
+        find(By.textContains("Activity"))
+        screenshot("licenses")
+        device.pressBack()
+        catchLinks()
+        for ((link, address) in listOf("Privacy policy" to PRIVACY_POLICY, "Source code" to SOURCE_CODE)) {
+            openMenu(link)
+            assertOpensAddress(address)
+            screenshot(link.replace(' ', '-'))
+            device.pressBack()
+        }
+    }
+
+    private fun startWithTile(screenshotOfTiles: Boolean = false) {
+        allowOverlay()
+        device.executeShellCommand("cmd statusbar add-tile $TILE")
+        device.executeShellCommand("cmd statusbar expand-settings")
+        find(TILE_BUTTON)
+        if (screenshotOfTiles) screenshot("tiles")
+        tap(TILE_BUTTON)
+        // The panel closes by itself, and the bar appears.
+        find(SLIDER)
+    }
+
+    private fun tapTile() {
+        device.executeShellCommand("cmd statusbar expand-settings")
+        tap(TILE_BUTTON)
+        device.executeShellCommand("cmd statusbar collapse")
+    }
+
+    /** Brings the bar back when it has hidden itself: it stays for 5 seconds only. */
+    private fun dragTo(position: Float) {
+        if (!device.hasObject(SLIDER)) {
+            tapTile()
+            tapTile()
+        }
+        val bounds = find(SLIDER).visibleBounds
+        device.swipe(
+            bounds.centerX() + bounds.width() / 4,
+            bounds.centerY(),
+            bounds.left + (bounds.width() * position).toInt(),
+            bounds.centerY(),
+            20,
+        )
+    }
+
+    /** What Android really uses for the screen, from 0 to 1. Screenshots do not show it. */
+    private fun brightness(): Float {
+        val line = device.executeShellCommand("dumpsys display").lines().firstOrNull { CURRENT_BRIGHTNESS in it }
+        assertNotNull("dumpsys display has no $CURRENT_BRIGHTNESS", line)
+        return line!!.substringAfter(CURRENT_BRIGHTNESS).trim().toFloat()
+    }
+
+    private fun waitForBrightness(what: String, expected: (Float) -> Boolean) {
+        val end = System.currentTimeMillis() + TIMEOUT
+        var now: Float
+        do {
+            now = brightness()
+            if (expected(now)) return
+            Thread.sleep(POLL)
+        } while (System.currentTimeMillis() < end)
+        throw AssertionError("The brightness is $now, not $what")
+    }
+
+    private fun openApp() {
+        val intent = instrumentation.context.packageManager.getLaunchIntentForPackage(APP)
+        assertNotNull("$APP has no launcher icon", intent)
+        instrumentation.context.startActivity(intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        find(By.pkg(APP).text("Temporary Brightness"))
+    }
+
+    private fun allowOverlay() = device.executeShellCommand("appops set $APP SYSTEM_ALERT_WINDOW allow")
+
+    /** Buttons show their text in capitals. */
+    private fun button(text: String): BySelector =
+        By.text(Pattern.compile(Pattern.quote(text), Pattern.CASE_INSENSITIVE))
+
+    private fun openMenu(item: String) {
+        tap(By.pkg(APP).desc("More"))
+        tap(By.text(item))
+    }
+
+    private fun scrollTo(pkg: String, text: String): UiObject2 {
+        if (!device.wait(Until.hasObject(By.pkg(pkg).text(text)), SHORT)) {
+            // Nothing scrolls when everything fits on the screen.
+            device.wait(Until.findObject(By.pkg(pkg).scrollable(true)), SHORT)
+                ?.scrollUntil(Direction.DOWN, Until.hasObject(By.pkg(pkg).text(text)))
+        }
+        return find(By.pkg(pkg).text(text))
+    }
+
+    /** Makes [LinkActivity] the browser. Call it before tapping a link. */
+    private fun catchLinks() = device.executeShellCommand(
+        "cmd role add-role-holder android.app.role.BROWSER ${instrumentation.context.packageName}",
+    )
+
+    private fun assertOpensAddress(address: String) {
+        find(By.pkg(instrumentation.context.packageName).text(address))
+    }
+
+    /** Finds it again when the screen was redrawn between finding and tapping. */
+    private fun tap(selector: BySelector) {
+        repeat(3) {
+            try {
+                return find(selector).click()
+            } catch (_: StaleObjectException) {
+                device.waitForIdle()
+            }
+        }
+        find(selector).click()
+    }
+
+    private fun find(selector: BySelector): UiObject2 {
+        val found = device.wait(Until.findObject(selector), TIMEOUT)
+        assertNotNull("Not on the screen: $selector", found)
+        return found
+    }
+
+    private fun screenshot(step: String) {
+        device.waitForIdle()
+        Thread.sleep(SETTLE) // Rotation, switches and tiles are drawn a little later.
+        val file = output("%02d-%s.png".format(++shots, step))
+        assertTrue("No screenshot: $step", device.takeScreenshot(file, 0.5f, 90) && file.length() > 0)
+    }
+
+    /** Gradle copies this directory to acceptance/build/outputs. */
+    private fun output(name: String): File {
+        @Suppress("DEPRECATION")
+        val dir = File(instrumentation.context.externalMediaDirs.first(), "additional_test_output")
+        dir.mkdirs()
+        return File(dir, "${testName.methodName}-$name")
+    }
+
+    private companion object {
+        const val PRIVACY_POLICY = "https://www.nagopy.com/privacy-policy/"
+        const val APP = "com.nagopy.android.temporarybrightness"
+        const val SETTINGS = "com.android.settings"
+        const val SOURCE_CODE = "https://github.com/75py/Android-TemporaryBrightness"
+        const val TILE = "$APP/$APP.TemporaryBrightnessTileService"
+        const val CURRENT_BRIGHTNESS = "mCachedBrightnessInfo.brightness="
+        val TILE_BUTTON: BySelector = By.descContains("Override screen brightness").clickable(true)
+        val SLIDER: BySelector = By.pkg(APP).clazz("android.widget.SeekBar")
+        const val SETTLE = 1_500L
+        const val SHORT = 3_000L
+        const val TIMEOUT = 20_000L
+        const val POLL = 500L
+    }
+}
