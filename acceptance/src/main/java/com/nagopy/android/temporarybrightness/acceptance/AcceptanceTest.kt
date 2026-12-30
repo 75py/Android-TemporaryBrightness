@@ -173,6 +173,7 @@ class AcceptanceTest {
         screenshot("top")
         find(By.pkg(APP).scrollable(true))
             .scrollUntil(Direction.DOWN, Until.hasObject(By.textStartsWith("クイック設定パネルのアイコンをもう一度タップ")))
+        find(By.textStartsWith("クイック設定パネルのアイコンをもう一度タップ"))
         screenshot("end")
     }
 
