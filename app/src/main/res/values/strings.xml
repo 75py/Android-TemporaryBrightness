@@ -20,6 +20,8 @@
 
     <string name="request_overlay_permission">Allow "display over other apps"</string>
     <string name="overlay_permission_is_allowed">"display over other apps" is Allowed</string>
+    <string name="overlay_permission_rationale">%s needs \"display over other apps\" permission.</string>
+    <string name="grant_overlay_permission">Grant permission</string>
 
     <string name="tile_label">Override screen brightness temporary</string>
 

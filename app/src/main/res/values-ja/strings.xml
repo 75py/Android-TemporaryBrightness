@@ -20,6 +20,8 @@
 
     <string name="request_overlay_permission">「他のアプリの上に重ねて表示」を許可</string>
     <string name="overlay_permission_is_allowed">許可済み</string>
+    <string name="overlay_permission_rationale">%sは「他のアプリの上に重ねて表示」の許可が必要です。</string>
+    <string name="grant_overlay_permission">許可する</string>
 
     <string name="tile_label">輝度を一時的に上書きする</string>
 
