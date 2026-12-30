@@ -103,7 +103,8 @@ class AcceptanceTest {
         val normal = brightness()
         startWithTile(screenshotOfTiles = true)
         waitForBrightness("192 of 255, the first value") { abs(it - 192 / 255f) < 0.02f }
-        screenshot("started")
+        screenshot("started", quick = true)
+        assertTrue("The picture was taken too late to show the bar", device.hasObject(SLIDER))
 
         dragTo(0.1f)
         waitForBrightness("dark") { it < 0.2f }
@@ -183,8 +184,7 @@ class AcceptanceTest {
         openApp()
         find(By.text("設定方法"))
         screenshot("top")
-        find(By.pkg(APP).scrollable(true))
-            .scrollUntil(Direction.DOWN, Until.scrollFinished(Direction.DOWN))
+        scrollToTheEnd()
         find(By.textStartsWith("クイック設定パネルのアイコンをもう一度タップ"))
         screenshot("end")
     }
@@ -195,8 +195,7 @@ class AcceptanceTest {
         openApp()
         find(By.text("How to set up"))
         screenshot("top")
-        find(By.pkg(APP).scrollable(true))
-            .scrollUntil(Direction.DOWN, Until.scrollFinished(Direction.DOWN))
+        scrollToTheEnd()
         find(By.textStartsWith("When you tap the Quick Settings icon again"))
         screenshot("end")
     }
@@ -325,6 +324,15 @@ class AcceptanceTest {
         tap(By.text(item))
     }
 
+    /** Really to the end, so that every run takes the same picture. */
+    private fun scrollToTheEnd() {
+        find(By.pkg(APP).scrollable(true))
+        repeat(4) {
+            device.swipe(device.displayWidth / 2, device.displayHeight * 4 / 5, device.displayWidth / 2, device.displayHeight / 5, 10)
+            device.waitForIdle()
+        }
+    }
+
     private fun scrollTo(pkg: String, text: String): UiObject2 {
         if (!device.wait(Until.hasObject(By.pkg(pkg).text(text)), SHORT)) {
             // Nothing scrolls when everything fits on the screen.
@@ -338,7 +346,11 @@ class AcceptanceTest {
     private fun openTiles(tile: BySelector = TILE_BUTTON) {
         repeat(3) {
             device.executeShellCommand("cmd statusbar expand-settings")
-            if (device.wait(Until.hasObject(tile), 2 * SHORT)) return Thread.sleep(SETTLE) // Tiles take no taps while the panel opens.
+            if (device.wait(Until.hasObject(tile), 2 * SHORT)) {
+                // The first command sometimes opens the notifications only, with a few tiles above them.
+                device.executeShellCommand("cmd statusbar expand-settings")
+                return Thread.sleep(SETTLE) // Tiles take no taps while the panel opens.
+            }
         }
     }
 
@@ -423,11 +435,14 @@ class AcceptanceTest {
         return found
     }
 
-    private fun screenshot(step: String) {
-        // The same status bar each time, so that the screenshots of two runs can be compared.
-        for (demo in STATUS_BAR) device.executeShellCommand("am broadcast -a com.android.systemui.demo -e command $demo")
-        device.waitForIdle()
-        Thread.sleep(SETTLE) // Rotation, switches and tiles are drawn a little later.
+    /** [quick] is for the bar, which stays for 5 seconds only. */
+    private fun screenshot(step: String, quick: Boolean = false) {
+        if (!quick) {
+            // The same status bar each time, so that the screenshots of two runs can be compared.
+            for (demo in STATUS_BAR) device.executeShellCommand("am broadcast -a com.android.systemui.demo -e command $demo")
+            device.waitForIdle()
+            Thread.sleep(SETTLE) // Rotation, switches and tiles are drawn a little later.
+        }
         val file = output("%02d-%s.png".format(++shots, step))
         assertTrue("No screenshot: $step", device.takeScreenshot(file, 0.5f, 90) && file.length() > 0)
     }
