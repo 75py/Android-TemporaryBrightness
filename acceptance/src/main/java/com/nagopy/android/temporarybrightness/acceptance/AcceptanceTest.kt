@@ -58,7 +58,7 @@ class AcceptanceTest {
         device.executeShellCommand("pm clear $APP")
         device.executeShellCommand("am force-stop $APP")
         device.executeShellCommand("appops set $APP SYSTEM_ALERT_WINDOW default")
-        device.pressHome()
+        goHome()
     }
 
     @After
@@ -204,6 +204,12 @@ class AcceptanceTest {
             screenshot(link.replace(' ', '-'))
             device.pressBack()
         }
+    }
+
+    /** The home key works a little later and could then close the app that a test has just opened. */
+    private fun goHome() {
+        device.executeShellCommand("cmd statusbar collapse")
+        device.executeShellCommand("am start -W -a android.intent.action.MAIN -c android.intent.category.HOME")
     }
 
     private fun startWithTile(screenshotOfTiles: Boolean = false) {
