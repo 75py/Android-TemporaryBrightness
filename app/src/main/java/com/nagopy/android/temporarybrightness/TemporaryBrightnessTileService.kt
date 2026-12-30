@@ -38,17 +38,12 @@ class TemporaryBrightnessTileService : TileService() {
 
     override fun onClick() {
         Timber.d("onClick")
-        val tile = qsTile
-
-        when (tile.state) {
+        when (qsTile.state) {
             STATE_ACTIVE -> {
                 brightnessOverride.stopOverride()
-                tile.state = STATE_INACTIVE
             }
             STATE_INACTIVE -> {
                 if (brightnessOverride.startOverride()) {
-                    tile.state = STATE_ACTIVE
-
                     // Close the Quick Settings panel
                     val intent = Intent(this, DummyActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     startActivityAndCollapseCompat(intent)
@@ -56,7 +51,7 @@ class TemporaryBrightnessTileService : TileService() {
             }
         }
 
-        tile.updateTile()
+        updateTile()
     }
 
     @SuppressLint("StartActivityAndCollapseDeprecated")

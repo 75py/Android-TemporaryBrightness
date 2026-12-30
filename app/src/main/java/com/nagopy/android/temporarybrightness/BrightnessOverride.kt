@@ -63,12 +63,20 @@ class BrightnessOverride @Inject constructor(
         }
     }
 
+    private var isReceiverRegistered = false
+
     private var isTouchingSeekBar = false
 
     /** Returns whether the override has started. */
     fun startOverride(): Boolean {
         isTouchingSeekBar = false
-        updateSpec { copy(alpha = SEEK_BAR_ALPHA, touchMode = OverlayTouchMode.INTERACTIVE) }
+        updateSpec {
+            copy(
+                    alpha = SEEK_BAR_ALPHA,
+                    touchMode = OverlayTouchMode.INTERACTIVE,
+                    screenBrightness = userSettings.getOverrideBrightness() / 255f
+            )
+        }
         if (!overlayView.show().logFailure("show").isSuccess) return false
         overlayView.view.alpha = 1f
         handler.postDelayed({
@@ -76,13 +84,20 @@ class BrightnessOverride @Inject constructor(
                 startAlphaAnimation(500, 0)
             }
         }, 5000)
-        context.registerReceiver(receiver, IntentFilter(Intent.ACTION_SCREEN_OFF))
+        if (!isReceiverRegistered) {
+            context.registerReceiver(receiver, IntentFilter(Intent.ACTION_SCREEN_OFF))
+            isReceiverRegistered = true
+        }
         return true
     }
 
     fun stopOverride() {
-        overlayView.hide().logFailure("hide")
-        context.unregisterReceiver(receiver)
+        // Keep the receiver while the overlay remains, so that turning off the screen retries
+        if (!overlayView.hide().logFailure("hide").isSuccess) return
+        if (isReceiverRegistered) {
+            context.unregisterReceiver(receiver)
+            isReceiverRegistered = false
+        }
     }
 
     fun isEnabled() = overlayView.state == OverlayState.ATTACHED
@@ -105,7 +120,8 @@ class BrightnessOverride @Inject constructor(
     }
 
     private fun startAlphaAnimation(duration: Long, delay: Long) {
-        updateSpec { copy(touchMode = OverlayTouchMode.PASS_THROUGH) }
+        // An invisible seek bar must not keep taking touches from other apps
+        if (!updateSpec { copy(touchMode = OverlayTouchMode.PASS_THROUGH) }.isSuccess) return
         overlayView.view.animate()
                 .alpha(0f)
                 .setDuration(duration)
@@ -118,9 +134,8 @@ class BrightnessOverride @Inject constructor(
                 .start()
     }
 
-    private fun updateSpec(change: OverlaySpec.() -> OverlaySpec) {
-        overlayView.update(overlayView.spec.change()).logFailure("update")
-    }
+    private fun updateSpec(change: OverlaySpec.() -> OverlaySpec): OverlayResult =
+            overlayView.update(overlayView.spec.change()).logFailure("update")
 
     private fun OverlayResult.logFailure(operation: String) = apply {
         if (!isSuccess) {
