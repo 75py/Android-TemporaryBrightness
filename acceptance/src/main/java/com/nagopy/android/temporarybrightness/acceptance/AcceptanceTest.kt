@@ -147,7 +147,11 @@ class AcceptanceTest {
         )
         assertOpensAddress(SOURCE_CODE)
         // The invisible bar must not take the touches of the app behind it.
-        device.click(bar.centerX(), bar.centerY())
+        repeat(3) {
+            // One tap can get lost while the other app is still opening.
+            if (!device.hasObject(By.text(LinkActivity.TAPPED))) device.click(bar.centerX(), bar.centerY())
+            device.wait(Until.hasObject(By.text(LinkActivity.TAPPED)), SHORT)
+        }
         assertOpensAddress(LinkActivity.TAPPED)
         waitForBrightness("the choice, $chosen") { abs(it - chosen) < 0.02f }
         screenshot("other-app")
@@ -180,7 +184,7 @@ class AcceptanceTest {
         find(By.text("設定方法"))
         screenshot("top")
         find(By.pkg(APP).scrollable(true))
-            .scrollUntil(Direction.DOWN, Until.hasObject(By.textStartsWith("クイック設定パネルのアイコンをもう一度タップ")))
+            .scrollUntil(Direction.DOWN, Until.scrollFinished(Direction.DOWN))
         find(By.textStartsWith("クイック設定パネルのアイコンをもう一度タップ"))
         screenshot("end")
     }
@@ -192,7 +196,7 @@ class AcceptanceTest {
         find(By.text("How to set up"))
         screenshot("top")
         find(By.pkg(APP).scrollable(true))
-            .scrollUntil(Direction.DOWN, Until.hasObject(By.textStartsWith("When you tap the Quick Settings icon again")))
+            .scrollUntil(Direction.DOWN, Until.scrollFinished(Direction.DOWN))
         find(By.textStartsWith("When you tap the Quick Settings icon again"))
         screenshot("end")
     }
@@ -334,7 +338,7 @@ class AcceptanceTest {
     private fun openTiles(tile: BySelector = TILE_BUTTON) {
         repeat(3) {
             device.executeShellCommand("cmd statusbar expand-settings")
-            if (device.wait(Until.hasObject(tile), 2 * SHORT)) return
+            if (device.wait(Until.hasObject(tile), 2 * SHORT)) return Thread.sleep(SETTLE) // Tiles take no taps while the panel opens.
         }
     }
 
@@ -454,7 +458,7 @@ class AcceptanceTest {
         val STATUS_BAR = listOf(
             "enter",
             "clock -e hhmm 1200",
-            "network -e wifi show -e level 4 -e mobile hide",
+            "network -e wifi show -e level 4 -e fully true -e mobile hide",
             "battery -e level 100 -e plugged false",
             "notifications -e visible false",
         )
