@@ -2,6 +2,7 @@ package com.nagopy.android.temporarybrightness.acceptance
 
 import android.content.Intent
 import android.net.Uri
+import android.os.LocaleList
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -11,6 +12,10 @@ import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import java.io.File
+import java.net.Socket
+import java.util.regex.Pattern
+import kotlin.math.abs
 import org.junit.After
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -22,9 +27,6 @@ import org.junit.rules.TestName
 import org.junit.rules.TestWatcher
 import org.junit.runner.Description
 import org.junit.runner.RunWith
-import kotlin.math.abs
-import java.io.File
-import java.util.regex.Pattern
 
 /** One test per thing a person can do with the app. Every step leaves a screenshot. */
 @RunWith(AndroidJUnit4::class)
@@ -52,6 +54,7 @@ class AcceptanceTest {
     /** A fresh install: no permission, no saved brightness and no tile. */
     @Before
     fun startFresh() {
+        fold()
         device.wakeUp()
         device.executeShellCommand("wm dismiss-keyguard")
         device.executeShellCommand("logcat -c")
@@ -65,6 +68,8 @@ class AcceptanceTest {
 
     @After
     fun cleanUp() {
+        setLanguage("en-US")
+        fold()
         device.executeShellCommand("cmd statusbar collapse")
         device.executeShellCommand("cmd statusbar remove-tile $TILE")
         device.executeShellCommand("cmd locale set-app-locales $APP --user 0")
@@ -208,6 +213,32 @@ class AcceptanceTest {
         }
     }
 
+    @Test
+    fun overrideStaysWhenTheDeviceChanges() {
+        val normal = brightness()
+        startWithTile()
+        dragTo(0.9f)
+        waitForBrightness("bright") { it > 0.8f }
+        val chosen = brightness()
+        assertTrue("The bar is still there", device.wait(Until.gone(SLIDER), TIMEOUT))
+        setLanguage("ja-JP")
+        waitForBrightness("the choice in Japanese, $chosen") { abs(it - chosen) < 0.02f }
+        device.executeShellCommand("cmd statusbar expand-settings")
+        find(JAPANESE_TILE)
+        screenshot("japanese-tile")
+        device.executeShellCommand("cmd statusbar collapse")
+        unfold()
+        waitForBrightness("the choice on the inner display, $chosen") { abs(it - chosen) < 0.02f }
+        screenshot("unfolded")
+        device.executeShellCommand("cmd statusbar expand-settings")
+        tap(JAPANESE_TILE)
+        device.executeShellCommand("cmd statusbar collapse")
+        waitForBrightness("back to $normal") { abs(it - normal) < 0.01f }
+        openApp()
+        find(By.text("設定方法"))
+        screenshot("app-unfolded")
+    }
+
     /** The home key works a little later and could then close the app that a test has just opened. */
     private fun goHome() {
         device.executeShellCommand("cmd statusbar collapse")
@@ -319,6 +350,49 @@ class AcceptanceTest {
         find(selector).click()
     }
 
+    /** Closes the device with its hinge, so Android switches to the cover display. */
+    private fun fold() = moveHinge("fold") { it < INNER_WIDTH_DP }
+
+    private fun unfold() = moveHinge("unfold") { it >= INNER_WIDTH_DP }
+
+    private fun moveHinge(command: String, expected: (Int) -> Boolean) {
+        val answer = Socket("10.0.2.2", CONSOLE_PORT).use { console ->
+            console.soTimeout = TIMEOUT.toInt()
+            val token = device.executeShellCommand("cat /data/local/tmp/console-token").trim()
+            console.outputStream.write("auth $token\n$command\nquit\n".toByteArray())
+            console.inputStream.bufferedReader().readText()
+        }
+        assertFalse("The emulator did not $command: $answer", "KO" in answer)
+        val end = System.currentTimeMillis() + TIMEOUT
+        while (!expected(device.displaySizeDp.x)) {
+            assertTrue(
+                "The display did not change after $command: ${device.displaySizeDp}, " +
+                    device.executeShellCommand("cmd device_state state"),
+                System.currentTimeMillis() < end,
+            )
+            Thread.sleep(POLL)
+        }
+        // Closing can turn the screen off.
+        device.wakeUp()
+        device.executeShellCommand("wm dismiss-keyguard")
+        device.waitForIdle()
+    }
+
+    /** Changes the language of the whole device, like a person does in the settings. */
+    private fun setLanguage(tag: String) {
+        val automation = instrumentation.uiAutomation
+        device.executeShellCommand("appops set ${instrumentation.context.packageName} WRITE_SETTINGS allow")
+        automation.adoptShellPermissionIdentity("android.permission.CHANGE_CONFIGURATION", "android.permission.WRITE_SETTINGS")
+        try {
+            Class.forName("com.android.internal.app.LocalePicker")
+                .getMethod("updateLocales", LocaleList::class.java)
+                .invoke(null, LocaleList.forLanguageTags(tag))
+        } finally {
+            automation.dropShellPermissionIdentity()
+        }
+        device.waitForIdle()
+    }
+
     private fun find(selector: BySelector): UiObject2 {
         val found = device.wait(Until.findObject(selector), TIMEOUT)
         assertNotNull("Not on the screen: $selector", found)
@@ -348,10 +422,13 @@ class AcceptanceTest {
         const val TILE = "$APP/$APP.TemporaryBrightnessTileService"
         const val CURRENT_BRIGHTNESS = "mCachedBrightnessInfo.adjustedBrightness="
         val TILE_BUTTON: BySelector = By.pkg("com.android.systemui").descContains("Override screen brightness")
+        val JAPANESE_TILE: BySelector = By.pkg("com.android.systemui").descContains("輝度を一時的に上書きする")
         val SLIDER: BySelector = By.pkg(APP).clazz("android.widget.SeekBar")
         const val SETTLE = 1_500L
         const val SHORT = 3_000L
         const val TIMEOUT = 20_000L
+        const val INNER_WIDTH_DP = 600
+        const val CONSOLE_PORT = 5554
         const val POLL = 500L
     }
 }
