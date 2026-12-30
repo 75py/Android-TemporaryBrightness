@@ -29,3 +29,7 @@ tileOverridesTheBrightnessUntilItIsTappedAgain-01 0 115 300 150
 tileOverridesTheBrightnessUntilItIsTappedAgain-01 70 285 245 312
 tileOverridesTheBrightnessUntilItIsTappedAgain-01 250 255 9999 380
 tileOverridesTheBrightnessUntilItIsTappedAgain-01 0 380 9999 9999
+# The home app shades the top edge in some runs. In these pictures, the app's bar must be gone, which the tests check.
+tileOverridesTheBrightnessUntilItIsTappedAgain-03 0 0 9999 86
+tileOverridesTheBrightnessUntilItIsTappedAgain-04 0 0 9999 86
+turningTheScreenOffEndsTheOverride-01 0 0 9999 86
