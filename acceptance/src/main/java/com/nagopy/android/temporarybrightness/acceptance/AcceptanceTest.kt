@@ -338,7 +338,7 @@ class AcceptanceTest {
         const val SOURCE_CODE = "https://github.com/75py/Android-TemporaryBrightness"
         const val TILE = "$APP/$APP.TemporaryBrightnessTileService"
         const val CURRENT_BRIGHTNESS = "mCachedBrightnessInfo.adjustedBrightness="
-        val TILE_BUTTON: BySelector = By.descContains("Override screen brightness").clickable(true)
+        val TILE_BUTTON: BySelector = By.pkg("com.android.systemui").descContains("Override screen brightness")
         val SLIDER: BySelector = By.pkg(APP).clazz("android.widget.SeekBar")
         const val SETTLE = 1_500L
         const val SHORT = 3_000L
