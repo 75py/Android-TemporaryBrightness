@@ -65,17 +65,26 @@ fi
 sleep 20
 "$adb" wait-for-device shell 'while ! service check package | grep -q ": found"; do sleep 2; done'
 "$adb" logcat -b crash -d | tail -40
+# Shortly after the start, a command can still fail for no lasting reason.
+patiently() {
+  for _ in 1 2 3 4 5; do
+    if "$adb" "$@"; then return; fi
+    echo "Failed, trying again: adb $*"
+    sleep 5
+  done
+  return 1
+}
 # The tests fold the device through the emulator's console, which asks for this token.
-"$adb" push "$HOME/.emulator_console_auth_token" /data/local/tmp/console-token
-"$adb" shell chmod 644 /data/local/tmp/console-token
+patiently push "$HOME/.emulator_console_auth_token" /data/local/tmp/console-token
+patiently shell chmod 644 /data/local/tmp/console-token
 for scale in window_animation_scale transition_animation_scale animator_duration_scale; do
-  "$adb" shell settings put global "$scale" 0
+  patiently shell settings put global "$scale" 0
 done
 # Lets the tests show the same status bar in every screenshot.
-"$adb" shell settings put global sysui_demo_allowed 1
-"$adb" shell settings put secure notification_badging 0
+patiently shell settings put global sysui_demo_allowed 1
+patiently shell settings put secure notification_badging 0
 # Lets the tests change the language of the device.
-"$adb" shell settings put global hidden_api_policy 1
+patiently shell settings put global hidden_api_policy 1
 if ! "$@"; then
   echo "What crashed on the device:"
   timeout 30 "$adb" logcat -b crash -d | tail -60 || true
