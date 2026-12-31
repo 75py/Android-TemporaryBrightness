@@ -83,6 +83,8 @@ done
 # Lets the tests show the same status bar in every screenshot.
 patiently shell settings put global sysui_demo_allowed 1
 patiently shell settings put secure notification_badging 0
+# The demo mode sometimes leaves icons of notifications in the status bar. Android 8.0 cannot hide them.
+"$adb" shell cmd statusbar send-disable-flag notification-icons || true
 # Lets the tests change the language of the device.
 patiently shell settings put global hidden_api_policy 1
 if ! "$@"; then

@@ -33,3 +33,7 @@ tileOverridesTheBrightnessUntilItIsTappedAgain-01 0 380 9999 9999
 tileOverridesTheBrightnessUntilItIsTappedAgain-03 0 0 9999 86
 tileOverridesTheBrightnessUntilItIsTappedAgain-04 0 0 9999 86
 turningTheScreenOffEndsTheOverride-01 0 0 9999 86
+# The same, above the bar of the app.
+tileOverridesTheBrightnessUntilItIsTappedAgain-02 0 0 9999 70
+# The clock moves sideways in some runs when the device unfolds.
+overrideStaysWhenTheDeviceChanges-02 30 24 125 48

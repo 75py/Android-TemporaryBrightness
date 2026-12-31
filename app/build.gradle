@@ -56,6 +56,11 @@ android {
     }
     testOptions {
         unitTests.includeAndroidResources = true
+        unitTests.all {
+            // Maven Central often refuses this download from GitHub Actions. This is Google's copy of it.
+            systemProperty 'robolectric.dependency.repo.id', 'google-maven-central'
+            systemProperty 'robolectric.dependency.repo.url', 'https://maven-central.storage-download.googleapis.com/maven2'
+        }
     }
     buildFeatures {
         buildConfig true

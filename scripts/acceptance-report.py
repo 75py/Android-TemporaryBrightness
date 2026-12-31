@@ -22,6 +22,7 @@ import xml.etree.ElementTree as ET
 module, report = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
 before = pathlib.Path(sys.argv[3]) if len(sys.argv) > 3 else None
 SMALL = 0.003  # A change of less than this share of the screen is listed as a small one.
+SHADE = 8  # Of 255. A person does not see so small a difference between two colors.
 
 outputs = module / "build" / "outputs"
 only = os.environ.get("ACCEPTANCE_ONLY")  # The annotation of the tests that ran, when these are not all.
@@ -135,7 +136,7 @@ def differences():
             continue
         changed = Image.new("L", a.size)
         for band in ImageChops.difference(a, b).split():
-            changed = ImageChops.lighter(changed, band.point(lambda v: 255 if v else 0))
+            changed = ImageChops.lighter(changed, band.point(lambda v: 255 if v > SHADE else 0))
         for pattern, box in ignored:
             if fnmatch.fnmatch(name, pattern + "*"):
                 box = [v + size if v < 0 else min(v, size) for v, size in zip(box, 2 * a.size)]
