@@ -317,7 +317,8 @@ class AcceptanceTest {
         val intent = instrumentation.context.packageManager.getLaunchIntentForPackage(APP)
         assertNotNull("$APP has no launcher icon", intent)
         instrumentation.context.startActivity(intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK))
-        find(By.pkg(APP).text("Temporary Brightness"))
+        // Right after the emulator started, this can take longer than anything else.
+        find(By.pkg(APP).text("Temporary Brightness"), 3 * TIMEOUT)
     }
 
     private fun allowOverlay() = device.executeShellCommand("appops set $APP SYSTEM_ALERT_WINDOW allow")
@@ -444,8 +445,8 @@ class AcceptanceTest {
         device.waitForIdle()
     }
 
-    private fun find(selector: BySelector): UiObject2 {
-        val end = System.currentTimeMillis() + TIMEOUT
+    private fun find(selector: BySelector, timeout: Long = TIMEOUT): UiObject2 {
+        val end = System.currentTimeMillis() + timeout
         var found: UiObject2?
         do {
             letTheHomeAppContinue() // Android can ask at any moment.
