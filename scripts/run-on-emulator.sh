@@ -52,7 +52,7 @@ trap '"$adb" emu kill > /dev/null 2>&1 || true' EXIT
 
 for _ in $(seq 150); do
   if ! kill -0 $! 2> /dev/null; then break; fi
-  booted=$("$adb" shell getprop sys.boot_completed 2> /dev/null || true)
+  booted=$(timeout 10 "$adb" shell getprop sys.boot_completed 2> /dev/null || true)
   if [ "$booted" = 1 ]; then break; fi
   sleep 2
 done
@@ -63,12 +63,16 @@ if [ "${booted:-}" != 1 ]; then
 fi
 # The system can restart shortly after the first start.
 sleep 20
-"$adb" wait-for-device shell 'while ! service check package | grep -q ": found"; do sleep 2; done'
-"$adb" logcat -b crash -d | tail -40
+# Any command can also hang when the connection breaks at that moment.
+for _ in $(seq 30); do
+  if timeout 10 "$adb" shell service check package | grep ": found"; then break; fi
+  sleep 2
+done
+timeout 30 "$adb" logcat -b crash -d | tail -40 || true
 # Shortly after the start, a command can still fail for no lasting reason.
 patiently() {
   for _ in 1 2 3 4 5; do
-    if "$adb" "$@"; then return; fi
+    if timeout 30 "$adb" "$@"; then return; fi
     echo "Failed, trying again: adb $*"
     sleep 5
   done
