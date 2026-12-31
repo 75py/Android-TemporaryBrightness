@@ -64,6 +64,16 @@ fi
 # The system can restart shortly after the first start.
 sleep 20
 "$adb" wait-for-device shell 'while ! service check package | grep -q ": found"; do sleep 2; done'
+# The apps that come with Android set themselves up for a while. The first test once found no screen then.
+idle=0
+for _ in $(seq 18); do
+  read -r _ busy1 nice1 system1 idle1 _ < <("$adb" shell cat /proc/stat | head -1) || true
+  sleep 5
+  read -r _ busy2 nice2 system2 idle2 _ < <("$adb" shell cat /proc/stat | head -1) || true
+  idle=$((100 * (idle2 - idle1) / (idle2 - idle1 + busy2 - busy1 + nice2 - nice1 + system2 - system1 + 1)))
+  if [ "$idle" -ge 60 ]; then break; fi
+done
+echo "The processor is ${idle}% idle."
 "$adb" logcat -b crash -d | tail -40
 # Shortly after the start, a command can still fail for no lasting reason.
 patiently() {
