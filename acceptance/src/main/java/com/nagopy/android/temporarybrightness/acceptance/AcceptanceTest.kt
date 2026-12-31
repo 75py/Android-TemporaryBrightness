@@ -2,6 +2,7 @@ package com.nagopy.android.temporarybrightness.acceptance
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.LocaleList
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -79,6 +80,7 @@ class AcceptanceTest {
         device.executeShellCommand("wm dismiss-keyguard")
     }
 
+    @OldestAndroid
     @Test
     fun firstLaunchLeadsToTheOverlayPermission() {
         openApp()
@@ -98,6 +100,7 @@ class AcceptanceTest {
         screenshot("allowed")
     }
 
+    @OldestAndroid
     @Test
     fun tileOverridesTheBrightnessUntilItIsTappedAgain() {
         val normal = brightness()
@@ -188,6 +191,7 @@ class AcceptanceTest {
         screenshot("end")
     }
 
+    @OldestAndroid
     @Test
     fun instructionsCanBeReadToTheEnd() {
         allowOverlay()
@@ -285,6 +289,11 @@ class AcceptanceTest {
      * not show it.
      */
     private fun brightness(): Float {
+        if (Build.VERSION.SDK_INT < 31) {
+            val override = device.executeShellCommand("dumpsys power").substringAfter("mScreenBrightnessOverrideFromWindowManager=").lines()[0]
+            val now = override.toFloat().takeIf { it >= 0 } ?: device.executeShellCommand("settings get system screen_brightness").trim().toFloat()
+            return now / 255
+        }
         val line = device.executeShellCommand("dumpsys display").lines().firstOrNull { CURRENT_BRIGHTNESS in it }
         assertNotNull("dumpsys display has no $CURRENT_BRIGHTNESS", line)
         return line!!.substringAfter(CURRENT_BRIGHTNESS).trim().toFloat()
@@ -386,6 +395,7 @@ class AcceptanceTest {
     private fun unfold() = moveHinge("unfold") { it >= INNER_WIDTH_DP }
 
     private fun moveHinge(command: String, expected: (Int) -> Boolean) {
+        if (Build.VERSION.SDK_INT < 36) return // The emulator with the oldest Android is no foldable.
         val answer = Socket("10.0.2.2", CONSOLE_PORT).use { console ->
             console.soTimeout = TIMEOUT.toInt()
             val token = device.executeShellCommand("cat /data/local/tmp/console-token").trim()
@@ -410,6 +420,7 @@ class AcceptanceTest {
 
     /** Changes the language of the whole device, like a person does in the settings. */
     private fun setLanguage(tag: String) {
+        if (instrumentation.context.resources.configuration.locales.toLanguageTags() == tag) return
         val automation = instrumentation.uiAutomation
         device.executeShellCommand("appops set ${instrumentation.context.packageName} WRITE_SETTINGS allow")
         automation.adoptShellPermissionIdentity("android.permission.CHANGE_CONFIGURATION", "android.permission.WRITE_SETTINGS")
@@ -458,8 +469,7 @@ class AcceptanceTest {
 
     /** Gradle copies this directory to acceptance/build/outputs. */
     private fun output(name: String): File {
-        @Suppress("DEPRECATION")
-        val dir = File(instrumentation.context.externalMediaDirs.first(), "additional_test_output")
+        val dir = File(InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")!!)
         dir.mkdirs()
         return File(dir, "${testName.methodName}-$name")
     }
@@ -489,3 +499,6 @@ class AcceptanceTest {
         const val POLL = 500L
     }
 }
+
+/** The test also runs on the oldest Android that the emulator can start. The others run on Android 16 only. */
+annotation class OldestAndroid
