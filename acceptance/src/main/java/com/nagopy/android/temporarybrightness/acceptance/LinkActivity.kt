@@ -17,7 +17,12 @@ class LinkActivity : Activity() {
                 text = intent.dataString
                 gravity = Gravity.CENTER
                 textSize = 20f
+                setOnClickListener { text = TAPPED }
             },
         )
+    }
+
+    companion object {
+        const val TAPPED = "Tapped"
     }
 }

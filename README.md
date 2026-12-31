@@ -18,12 +18,17 @@ https://play.google.com/store/apps/details?id=com.nagopy.android.temporarybright
 
 `acceptance/` drives the release build on an emulator with Google Play, the way a person does:
 the overlay permission, the tile, the
-brightness bar, the end of the override when the screen turns off, the instructions, the links and the
+brightness bar, other apps behind it, the end of the override when the screen turns off, folding, rotation, a change of the language, Japanese, the
+instructions, the links and the
 licenses. [GitHub Actions](.github/workflows/acceptance.yml) runs all of them for every pull
 request and for `main`. The latest results, with a screenshot of each step, are in the
 [acceptance-results](https://github.com/75py/Android-TemporaryBrightness/tree/acceptance-results) branch.
 
-If you change a screen or a feature, change its test in the same pull request. Not covered: real
+[CHECKLIST.md](acceptance/CHECKLIST.md) (in Japanese) lists what the app should do and which test
+checks it. The results page shows it with the results, and which screens changed since the last
+passing run on `main`. A change on a screen does not fail the run.
+
+If you change a screen or a feature, change its test and CHECKLIST.md in the same pull request. Not covered: real
 devices and a real age signal response.
 
 ## Release notes
