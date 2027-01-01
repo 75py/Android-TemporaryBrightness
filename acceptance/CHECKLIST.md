@@ -43,5 +43,5 @@
 | 15 | 明るさを変えたまま、画面の向きを変える | 明るさが保たれる | 自動 | `otherAppsCanBeUsedWhileTheBrightnessIsOverridden` 02 |
 | 16 | 明るさを変えたまま、端末の言語を日本語に変える | 明るさが保たれ、タイルの表示が日本語になる | 自動 | `overrideStaysWhenTheDeviceChanges` 01 |
 | 17 | 明るさを変えたまま、折りたたみ端末を開く | 内側の画面でも明るさが保たれ、タイルで元に戻せる | 自動 | `overrideStaysWhenTheDeviceChanges` 02 |
-| 18 | 折りたたみ端末を開いた状態で、アプリを開く | 内側の画面でも崩れずに表示される | 自動 | `overrideStaysWhenTheDeviceChanges` 03 |
+| 18 | 折りたたみ端末を開いた状態で、アプリを開く | 内側の画面でも崩れずに表示される。右上のメニューは「⋮」だけで、文字は付かない | 自動 | `overrideStaysWhenTheDeviceChanges` 03 |
 | 19 | 日本語の設定でアプリを開く | 日本語で表示される | 自動 | `japaneseIsShown` 01 02 03 |
