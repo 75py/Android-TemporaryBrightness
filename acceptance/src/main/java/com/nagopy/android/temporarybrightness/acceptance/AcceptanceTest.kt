@@ -8,6 +8,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.Configurator
 import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
@@ -259,7 +260,22 @@ class AcceptanceTest {
         if (screenshotOfTiles) screenshot("tiles")
         tap(TILE_BUTTON)
         // The panel closes by itself, and the bar appears.
-        find(SLIDER)
+        findSlider()
+    }
+
+    /**
+     * The bar stays for 5 seconds only. On a busy machine, the test otherwise waits up to 10 seconds for a
+     * moment without any change on the screen before it looks at all.
+     */
+    private fun findSlider(): UiObject2 {
+        val configurator = Configurator.getInstance()
+        val before = configurator.waitForIdleTimeout
+        configurator.waitForIdleTimeout = POLL
+        try {
+            return find(SLIDER)
+        } finally {
+            configurator.waitForIdleTimeout = before
+        }
     }
 
     private fun tapTile() {
@@ -274,7 +290,7 @@ class AcceptanceTest {
             tapTile()
             tapTile()
         }
-        val bounds = find(SLIDER).visibleBounds
+        val bounds = findSlider().visibleBounds
         device.swipe(
             bounds.centerX() + bounds.width() / 4,
             bounds.centerY(),
