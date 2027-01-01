@@ -21,9 +21,11 @@ main { position: absolute; left: 60px; right: 60px; top: 430px; }
 .card { background: #E0E1F9; top: 160px; position: relative; border-radius: 48px; overflow: hidden; margin-bottom: 48px; box-shadow: 0 24px 60px rgba(18, 58, 94, .28); }
 .card img { display: block; width: 100%; }
 .pair { position: absolute; left: 0; right: 0; top: 70px; display: flex; justify-content: space-between; }
-.pair figure { width: 460px; }
+.pair figure { width: 424px; }
+/* The left screen turns into the right one. */
+.arrow { position: absolute; left: 50%; top: 380px; width: 148px; height: 148px; margin-left: -74px; }
 .phone {
-  height: 1002px; border: 12px solid #1B1B21; border-radius: 56px; overflow: hidden; background: #1B1B21;
+  height: 922px; border: 12px solid #1B1B21; border-radius: 56px; overflow: hidden; background: #1B1B21;
   box-shadow: 0 30px 80px rgba(18, 58, 94, .38);
 }
 .phone img { display: block; width: 100%; }
@@ -36,6 +38,12 @@ figcaption { margin-top: 36px; text-align: center; font-size: 44px; font-weight:
 <body>
 <header><h1></h1></header>
 <main></main>
+<template id="arrow">
+  <svg class="arrow" viewBox="0 0 148 148">
+    <circle cx="74" cy="74" r="70" fill="#FF5A1F" stroke="#fff" stroke-width="8"/>
+    <path d="M40 74h64M78 46l28 28-28 28" fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+</template>
 <script>
 const load = async (source) => {
   const image = new Image();
@@ -60,6 +68,7 @@ window.show = async ({ lang, title, phones, card, ring }) => {
       add(figure, "div", `phone ${state}`).append(await load(source));
       add(figure, "figcaption", "").innerText = label;
     }
+    pair.append(document.getElementById("arrow").content.cloneNode(true));
   }
   if (card) {
     const part = add(main, "div", "card");
