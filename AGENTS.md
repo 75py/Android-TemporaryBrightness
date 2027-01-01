@@ -23,7 +23,7 @@ An Android app with a quick settings tile that overrides the screen brightness u
 
 ## Check your work
 
-JDK 17 and Android SDK 36.
+JDK 17 and Android SDK 37.
 
 ```sh
 ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleRelease

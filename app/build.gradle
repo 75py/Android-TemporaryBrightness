@@ -16,8 +16,7 @@
 
 plugins {
     id 'com.android.application'
-    id 'org.jetbrains.kotlin.android'
-    id 'kotlin-kapt'
+    id 'com.android.legacy-kapt'
     id 'com.google.dagger.hilt.android'
     id "com.google.android.gms.oss-licenses-plugin"
 }
@@ -25,7 +24,7 @@ plugins {
 
 android {
     namespace 'com.nagopy.android.temporarybrightness'
-    compileSdk 36
+    compileSdk 37
     defaultConfig {
         applicationId "com.nagopy.android.temporarybrightness"
         minSdkVersion 24
@@ -38,7 +37,7 @@ android {
         release {
             shrinkResources true
             minifyEnabled true
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
         // The release build, installable without the release key. Used by :acceptance only.
         acceptance {
@@ -46,9 +45,6 @@ android {
             signingConfig signingConfigs.debug
             matchingFallbacks = ['release']
         }
-    }
-    dataBinding {
-        enabled = true
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -63,6 +59,7 @@ android {
         }
     }
     buildFeatures {
+        dataBinding true
         buildConfig true
     }
 }
@@ -79,8 +76,8 @@ dependencies {
     implementation 'com.github.75py:Android-OverlayViewManager:3.0.0'
 
     // Hilt
-    implementation "com.google.dagger:hilt-android:2.57.2"
-    kapt "com.google.dagger:hilt-android-compiler:2.57.2"
+    implementation "com.google.dagger:hilt-android:2.59.2"
+    kapt "com.google.dagger:hilt-android-compiler:2.59.2"
 
     implementation 'com.google.android.play:age-signals:0.0.6'
     implementation 'com.google.android.gms:play-services-oss-licenses:17.2.2'
