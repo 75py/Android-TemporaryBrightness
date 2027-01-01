@@ -22,6 +22,7 @@ import org.junit.After
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -107,8 +108,7 @@ class AcceptanceTest {
         val normal = brightness()
         startWithTile(screenshotOfTiles = true)
         waitForBrightness("192 of 255, the first value") { abs(it - 192 / 255f) < 0.02f }
-        screenshot("started", quick = true)
-        assertTrue("The picture was taken too late to show the bar", device.hasObject(SLIDER))
+        screenshotOfBar("started")
 
         dragTo(0.1f)
         waitForBrightness("dark") { it < 0.2f }
@@ -140,8 +140,7 @@ class AcceptanceTest {
 
     @Test
     fun otherAppsCanBeUsedWhileTheBrightnessIsOverridden() {
-        startWithTile()
-        val bar = find(SLIDER).visibleBounds
+        val bar = startWithTile().visibleBounds
         dragTo(0.9f)
         waitForBrightness("bright") { it > 0.8f }
         val chosen = brightness()
@@ -254,7 +253,7 @@ class AcceptanceTest {
         device.executeShellCommand("am start -W -a android.intent.action.MAIN -c android.intent.category.HOME")
     }
 
-    private fun startWithTile(screenshotOfTiles: Boolean = false) {
+    private fun startWithTile(screenshotOfTiles: Boolean = false): UiObject2 {
         allowOverlay()
         device.executeShellCommand("cmd statusbar add-tile $TILE")
         openTiles()
@@ -262,7 +261,7 @@ class AcceptanceTest {
         if (screenshotOfTiles) screenshot("tiles")
         tap(TILE_BUTTON)
         // The panel closes by itself, and the bar appears.
-        findSlider()
+        return findSlider()
     }
 
     /**
@@ -287,11 +286,27 @@ class AcceptanceTest {
     }
 
     /** Brings the bar back when it has hidden itself: it stays for 5 seconds only. */
-    private fun dragTo(position: Float) {
+    private fun bringBarBack() {
         if (!device.hasObject(SLIDER)) {
             tapTile()
             tapTile()
+            findSlider()
         }
+    }
+
+    /** Takes the picture again if the bar hid itself before it was taken, as on a busy machine. */
+    private fun screenshotOfBar(step: String) {
+        repeat(3) {
+            bringBarBack()
+            screenshot(step, quick = true)
+            if (device.hasObject(SLIDER)) return
+            shots--
+        }
+        fail("The picture was taken too late to show the bar")
+    }
+
+    private fun dragTo(position: Float) {
+        bringBarBack()
         val bounds = findSlider().visibleBounds
         device.swipe(
             bounds.centerX() + bounds.width() / 4,
