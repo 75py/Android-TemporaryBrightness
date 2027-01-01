@@ -1,0 +1,1 @@
+• On wide screens, the menu button now shows only its icon, without the word “MORE”.
