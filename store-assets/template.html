@@ -1,0 +1,86 @@
+<!doctype html>
+<meta charset="utf-8">
+<!-- One screenshot for Google Play, 1080 x 1920. render.py opens it once per picture. -->
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  width: 1080px; height: 1920px; overflow: hidden; position: relative;
+  font-family: "Noto Sans CJK JP", "Noto Sans JP", "Hiragino Sans", sans-serif;
+  color: #123A5E; background: linear-gradient(180deg, #EAF4FF 0%, #BCDDFB 45%, #4A9BE8 100%);
+}
+body::before {
+  content: ""; position: absolute; inset: 0;
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, .45) 0 4px, transparent 4px 154px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .45) 0 4px, transparent 4px 154px);
+}
+header { position: absolute; left: 72px; right: 60px; top: 120px; }
+h1 { font-weight: 700; font-size: 88px; line-height: 1.2; }
+:lang(en) h1 { font-size: 84px; line-height: 1.12; }
+main { position: absolute; left: 60px; right: 60px; top: 430px; }
+.card { background: #E0E1F9; top: 160px; position: relative; border-radius: 48px; overflow: hidden; margin-bottom: 48px; box-shadow: 0 24px 60px rgba(18, 58, 94, .28); }
+.card img { display: block; width: 100%; }
+.pair { position: absolute; left: 0; right: 0; top: 70px; display: flex; justify-content: space-between; }
+.pair figure { width: 424px; }
+/* The left screen turns into the right one. */
+.arrow { position: absolute; left: 50%; top: 380px; width: 148px; height: 148px; margin-left: -74px; }
+.phone {
+  height: 922px; border: 12px solid #1B1B21; border-radius: 56px; overflow: hidden; background: #1B1B21;
+  box-shadow: 0 30px 80px rgba(18, 58, 94, .38);
+}
+.phone img { display: block; width: 100%; }
+.dim img { filter: brightness(.3); }
+.off img { visibility: hidden; }
+.off { background: #000; }
+figcaption { margin-top: 36px; text-align: center; font-size: 44px; font-weight: 700; }
+.ring { position: absolute; border: 10px solid #FF5A1F; border-radius: 60px; }
+</style>
+<body>
+<header><h1></h1></header>
+<main></main>
+<template id="arrow">
+  <svg class="arrow" viewBox="0 0 148 148">
+    <circle cx="74" cy="74" r="70" fill="#FF5A1F" stroke="#fff" stroke-width="8"/>
+    <path d="M40 74h64M78 46l28 28-28 28" fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+</template>
+<script>
+const load = async (source) => {
+  const image = new Image();
+  image.src = source;
+  await image.decode();
+  return image;
+};
+const add = (parent, tag, className) => {
+  const element = document.createElement(tag);
+  element.className = className;
+  parent.append(element);
+  return element;
+};
+window.show = async ({ lang, title, phones, card, ring }) => {
+  document.documentElement.lang = lang;
+  document.querySelector("h1").innerText = title;
+  const main = document.querySelector("main");
+  if (phones) {
+    const pair = add(main, "div", "pair");
+    for (const { source, state, label } of phones) {
+      const figure = add(pair, "figure", "");
+      add(figure, "div", `phone ${state}`).append(await load(source));
+      add(figure, "figcaption", "").innerText = label;
+    }
+    pair.append(document.getElementById("arrow").content.cloneNode(true));
+  }
+  if (card) {
+    const part = add(main, "div", "card");
+    const image = await load(card);
+    part.append(image);
+    // The ring is given in pixels of the capture.
+    const scale = image.clientWidth / image.naturalWidth;
+    const [left, top, width, height] = ring.map((value) => value * scale);
+    Object.assign(add(part, "div", "ring").style, {
+      left: `${left - 14}px`, top: `${top - 14}px`, width: `${width + 28}px`, height: `${height + 28}px`,
+    });
+  }
+  await document.fonts.ready;
+};
+</script>
