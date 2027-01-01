@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.LocaleList
+import android.os.PowerManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -131,9 +132,18 @@ class AcceptanceTest {
         val normal = brightness()
         startWithTile()
         waitForBrightness("192 of 255, the first value") { abs(it - 192 / 255f) < 0.02f }
-        device.sleep()
-        Thread.sleep(SHORT)
-        device.wakeUp()
+        // Without this, the whole device goes to sleep with the screen. The emulator of Android 7.0 does not
+        // survive that: afterwards it often stops answering adb, and the tests wait forever.
+        val awake = instrumentation.context.getSystemService(PowerManager::class.java)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "acceptance:screen-off")
+        awake.acquire(TIMEOUT)
+        try {
+            device.sleep()
+            Thread.sleep(SHORT)
+            device.wakeUp()
+        } finally {
+            awake.release()
+        }
         device.executeShellCommand("wm dismiss-keyguard")
         waitForBrightness("back to $normal") { abs(it - normal) < 0.01f }
         assertTrue("The bar is still there", device.wait(Until.gone(SLIDER), TIMEOUT))

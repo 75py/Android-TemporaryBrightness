@@ -2,6 +2,8 @@
     <!-- To fold and unfold the emulator through its console.
          Only this test app has the permission. The app itself must not have it. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- To keep the device running while a test turns the screen off. Also only for this test app. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- To find the launcher icon of the app under test. -->
     <queries>
         <package android:name="com.nagopy.android.temporarybrightness" />
