@@ -117,6 +117,66 @@ class BrightnessOverrideTest {
         assertEquals(0.2f, windowManager.lastParams!!.screenBrightness, 0.001f)
     }
 
+    @Test
+    fun fade_waitsUntilTheSeekBarIsReleased() {
+        brightnessOverride.startOverride()
+
+        brightnessOverride.onStartTrackingTouch(SeekBar(application))
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(10))
+        assertEquals(OverlayTouchMode.INTERACTIVE, brightnessOverride.overlayView.spec.touchMode)
+        assertEquals(0.8f, brightnessOverride.overlayView.spec.alpha, 0f)
+
+        brightnessOverride.onStopTrackingTouch(SeekBar(application))
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+        assertEquals(OverlayTouchMode.PASS_THROUGH, brightnessOverride.overlayView.spec.touchMode)
+        assertEquals(0f, brightnessOverride.overlayView.spec.alpha, 0f)
+    }
+
+    @Test
+    fun start_showsTheSeekBarAgainAfterItFaded() {
+        brightnessOverride.startOverride()
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(10))
+
+        brightnessOverride.startOverride()
+
+        assertEquals(OverlayTouchMode.INTERACTIVE, brightnessOverride.overlayView.spec.touchMode)
+        assertEquals(0.8f, brightnessOverride.overlayView.spec.alpha, 0f)
+        assertEquals(1f, brightnessOverride.overlayView.view.alpha, 0f)
+        assertEquals(1, screenOffReceivers())
+    }
+
+    @Test
+    fun start_fadesEvenIfTheLastTouchNeverEnded() {
+        brightnessOverride.startOverride()
+        brightnessOverride.onStartTrackingTouch(SeekBar(application))
+        brightnessOverride.stopOverride()
+
+        brightnessOverride.startOverride()
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(10))
+
+        assertEquals(OverlayTouchMode.PASS_THROUGH, brightnessOverride.overlayView.spec.touchMode)
+    }
+
+    @Test
+    fun seekBar_changesTheBrightnessAtOnce() {
+        assertTrue(brightnessOverride.startOverride())
+
+        brightnessOverride.onProgressChanged(SeekBar(application), 51, true)
+
+        assertEquals(0.2f, windowManager.lastParams!!.screenBrightness, 0.001f)
+    }
+
+    @Test
+    fun screenOff_stopsTheOverride() {
+        brightnessOverride.startOverride()
+
+        application.sendBroadcast(Intent(Intent.ACTION_SCREEN_OFF))
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertFalse(brightnessOverride.isEnabled())
+        assertEquals(0, screenOffReceivers())
+    }
+
     private fun screenOffReceivers() =
         shadowOf(application).getReceiversForIntent(Intent(Intent.ACTION_SCREEN_OFF)).size
 
