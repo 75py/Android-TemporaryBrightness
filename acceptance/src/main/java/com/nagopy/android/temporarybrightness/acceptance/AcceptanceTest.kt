@@ -213,8 +213,8 @@ class AcceptanceTest {
         device.setOrientationLandscape()
         waitForLandscape()
         find(By.text("How to set up"))
+        assertFalse("The menu button has words beside its icon", device.wait(Until.hasObject(By.pkg(APP).text(MENU_WORDS)), SHORT))
         find(By.pkg(APP).desc("More"))
-        assertFalse("The menu button has words beside its icon", device.hasObject(By.pkg(APP).text(MENU_WORDS)))
         screenshot("top")
         scrollToTheEnd(By.textStartsWith("When you tap the Quick Settings icon again"))
         screenshot("end")
@@ -260,8 +260,8 @@ class AcceptanceTest {
         waitForBrightness("back to $normal") { abs(it - normal) < 0.01f }
         openApp()
         find(By.text("設定方法"))
+        assertFalse("The menu button has words beside its icon", device.wait(Until.hasObject(By.pkg(APP).text(MENU_WORDS)), SHORT))
         find(By.pkg(APP).desc("More"))
-        assertFalse("The menu button has words beside its icon", device.hasObject(By.pkg(APP).text(MENU_WORDS)))
         screenshot("app-unfolded")
     }
 
@@ -398,13 +398,14 @@ class AcceptanceTest {
 
     /** Really to the end, so that every run takes the same picture. */
     private fun scrollToTheEnd(last: BySelector) {
-        find(By.pkg(APP).scrollable(true))
+        // Not the size of the display: turned on its side, a foldable phone can still report the upright one.
+        val page = find(By.pkg(APP).scrollable(true)).visibleBounds
         fun swipeUp() {
-            device.swipe(device.displayWidth / 2, device.displayHeight * 4 / 5, device.displayWidth / 2, device.displayHeight / 5, 10)
+            device.swipe(page.centerX(), page.top + page.height() * 4 / 5, page.centerX(), page.top + page.height() / 5, 10)
             device.waitForIdle()
         }
-        // On a busy machine, a swipe can move the page only a little.
-        for (swipe in 1..15) {
+        // On a busy machine, a swipe can move the page only a little. In landscape, the page is many screens long.
+        for (swipe in 1..30) {
             if (device.hasObject(last)) break
             swipeUp()
         }
