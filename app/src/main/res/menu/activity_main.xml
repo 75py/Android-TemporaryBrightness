@@ -20,7 +20,7 @@
         android:id="@+id/menu_more"
         android:icon="@drawable/ic_action_more"
         android:title="@string/action_more"
-        app:showAsAction="withText|ifRoom">
+        app:showAsAction="ifRoom">
         <menu>
             <item
                 android:id="@+id/menu_privacy_policy"
