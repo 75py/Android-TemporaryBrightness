@@ -13,4 +13,6 @@ python3 store-assets/render.py
 - `template.html` holds the look, so new pictures keep it.
 
 - `bar.png`: the brightness bar over a picture that was drawn for this purpose.
+- `photo.png`: the same picture without the brightness bar. A capture cannot show how bright the screen is, so
+  `template.html` darkens it for the usual, low brightness.
 - `tile.png`: the Quick Settings tile, on. Android 17 shows it without its name, so `render.py` draws a ring around it.

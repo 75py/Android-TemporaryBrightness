@@ -20,38 +20,57 @@ h1 { font-weight: 700; font-size: 88px; line-height: 1.2; }
 main { position: absolute; left: 60px; right: 60px; top: 430px; }
 .card { background: #E0E1F9; top: 160px; position: relative; border-radius: 48px; overflow: hidden; margin-bottom: 48px; box-shadow: 0 24px 60px rgba(18, 58, 94, .28); }
 .card img { display: block; width: 100%; }
+.pair { position: absolute; left: 0; right: 0; top: 70px; display: flex; justify-content: space-between; }
+.pair figure { width: 460px; }
 .phone {
-  position: absolute; left: 50%; transform: translateX(-50%); top: 0; width: 800px; height: 1560px;
-  border: 16px solid #1B1B21; border-radius: 76px; overflow: hidden; background: #1B1B21;
+  height: 1002px; border: 12px solid #1B1B21; border-radius: 56px; overflow: hidden; background: #1B1B21;
   box-shadow: 0 30px 80px rgba(18, 58, 94, .38);
 }
 .phone img { display: block; width: 100%; }
+.dim img { filter: brightness(.3); }
+.off img { visibility: hidden; }
+.off { background: #000; }
+figcaption { margin-top: 36px; text-align: center; font-size: 44px; font-weight: 700; }
 .ring { position: absolute; border: 10px solid #FF5A1F; border-radius: 60px; }
 </style>
 <body>
 <header><h1></h1></header>
 <main></main>
 <script>
-window.show = async ({ lang, title, kind, source, ring }) => {
-  document.documentElement.lang = lang;
-  document.querySelector("h1").innerText = title;
-  const part = document.createElement("div");
-  part.className = kind;
+const load = async (source) => {
   const image = new Image();
   image.src = source;
   await image.decode();
-  part.append(image);
-  document.querySelector("main").append(part);
-  if (ring) {
+  return image;
+};
+const add = (parent, tag, className) => {
+  const element = document.createElement(tag);
+  element.className = className;
+  parent.append(element);
+  return element;
+};
+window.show = async ({ lang, title, phones, card, ring }) => {
+  document.documentElement.lang = lang;
+  document.querySelector("h1").innerText = title;
+  const main = document.querySelector("main");
+  if (phones) {
+    const pair = add(main, "div", "pair");
+    for (const { source, state, label } of phones) {
+      const figure = add(pair, "figure", "");
+      add(figure, "div", `phone ${state}`).append(await load(source));
+      add(figure, "figcaption", "").innerText = label;
+    }
+  }
+  if (card) {
+    const part = add(main, "div", "card");
+    const image = await load(card);
+    part.append(image);
     // The ring is given in pixels of the capture.
     const scale = image.clientWidth / image.naturalWidth;
     const [left, top, width, height] = ring.map((value) => value * scale);
-    const mark = document.createElement("div");
-    mark.className = "ring";
-    Object.assign(mark.style, {
+    Object.assign(add(part, "div", "ring").style, {
       left: `${left - 14}px`, top: `${top - 14}px`, width: `${width + 28}px`, height: `${height + 28}px`,
     });
-    part.append(mark);
   }
   await document.fonts.ready;
 };
