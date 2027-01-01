@@ -196,6 +196,21 @@
   ]
  },
  {
+  "id": "menu-with-words",
+  "what": "幅の広い画面で、メニューのボタンに「MORE」の文字が付く",
+  "expect": [
+   "appCanBeReadInLandscape",
+   "overrideStaysWhenTheDeviceChanges"
+  ],
+  "edits": [
+   [
+    "app/src/main/res/menu/activity_main.xml",
+    "app:showAsAction=\"ifRoom\"",
+    "app:showAsAction=\"withText|ifRoom\""
+   ]
+  ]
+ },
+ {
   "id": "look-image-missing",
   "what": "【見た目だけ】説明の画像が1枚出ない",
   "expect": [],

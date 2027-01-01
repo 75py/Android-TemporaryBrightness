@@ -30,7 +30,7 @@ jobs:
       docs_only: ${{ steps.files.outputs.docs-only }}
     steps:
       - id: files
-        uses: 75py/android-acceptance/docs-only@d43f49715945455b008fd4d9345c90e6d2040c8c # main
+        uses: 75py/android-acceptance/docs-only@90760a6dd5506d4420a266303ac5c6c0400625ec # main
 
   acceptance:
     needs: changes
@@ -48,7 +48,7 @@ jobs:
           java-version: '17'
           cache: gradle
       - name: Run the acceptance tests
-        uses: 75py/android-acceptance@d43f49715945455b008fd4d9345c90e6d2040c8c # main
+        uses: 75py/android-acceptance@90760a6dd5506d4420a266303ac5c6c0400625ec # main
         with:
           build: ./gradlew :app:assembleAcceptance :acceptance:assembleAcceptance --console=plain
           # The build above has the same content as the release build. It must not use the network.
@@ -68,7 +68,7 @@ jobs:
     concurrency:
       group: acceptance-results
     steps:
-      - uses: 75py/android-acceptance/publish@d43f49715945455b008fd4d9345c90e6d2040c8c # main
+      - uses: 75py/android-acceptance/publish@90760a6dd5506d4420a266303ac5c6c0400625ec # main
         with:
           # Only a success on main replaces the screenshots that the next runs compare theirs with.
           result: ${{ needs.acceptance.result }}

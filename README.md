@@ -24,9 +24,9 @@ licenses. [GitHub Actions](.github/workflows/acceptance.yml) runs all of them fo
 request and for `main`. The latest results, with a screenshot of each step, are in the
 [acceptance-results](https://github.com/75py/Android-TemporaryBrightness/tree/acceptance-results) branch.
 
-The main tests, marked with `@OldestAndroid`, also run on Android 8.0, for `main` and when the tests
+The main tests, marked with `@OldestAndroid`, also run on Android 7.0, the oldest one that the app supports, for `main` and when the tests
 change ([workflow](.github/workflows/acceptance-oldest.yml),
-[results](https://github.com/75py/Android-TemporaryBrightness/tree/acceptance-results-oldest)). The app also supports Android 7, but its emulator does not start on GitHub Actions.
+[results](https://github.com/75py/Android-TemporaryBrightness/tree/acceptance-results-oldest)).
 
 [CHECKLIST.md](acceptance/CHECKLIST.md) (in Japanese) lists what the app should do and which test
 checks it. The results page shows it with the results, and which screens changed since the last

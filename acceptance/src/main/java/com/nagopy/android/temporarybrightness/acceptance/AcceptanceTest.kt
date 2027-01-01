@@ -89,8 +89,9 @@ class AcceptanceTest {
         find(By.text("Temporary Brightness needs \"display over other apps\" permission."))
         screenshot("dialog")
         tap(button("Grant permission"))
-        scrollTo(SETTINGS, "Tmp Brightness").click()
-        tap(By.pkg(SETTINGS).text("Allow display over other apps"))
+        // Android 7 opens the page of the app and not the list of apps.
+        if (Build.VERSION.SDK_INT >= 26) scrollTo(SETTINGS, "Tmp Brightness").click()
+        tap(By.pkg(SETTINGS).text(if (Build.VERSION.SDK_INT >= 26) "Allow display over other apps" else "Permit drawing over other apps"))
         screenshot("settings")
         // From the settings of the app to the list of apps, and then to the app.
         repeat(2) {
@@ -124,6 +125,7 @@ class AcceptanceTest {
         waitForBrightness("the last choice, $chosen") { abs(it - chosen) < 0.02f }
     }
 
+    @OldestAndroid
     @Test
     fun turningTheScreenOffEndsTheOverride() {
         val normal = brightness()
@@ -197,6 +199,22 @@ class AcceptanceTest {
         allowOverlay()
         openApp()
         find(By.text("How to set up"))
+        screenshot("top")
+        scrollToTheEnd(By.textStartsWith("When you tap the Quick Settings icon again"))
+        screenshot("end")
+    }
+
+    /** Turned on its side, a folded phone is so wide that there is room for more in the title bar. */
+    @OldestAndroid
+    @Test
+    fun appCanBeReadInLandscape() {
+        allowOverlay()
+        openApp()
+        device.setOrientationLandscape()
+        waitForLandscape()
+        find(By.text("How to set up"))
+        find(By.pkg(APP).desc("More"))
+        assertFalse("The menu button has words beside its icon", device.hasObject(By.pkg(APP).text(MENU_WORDS)))
         screenshot("top")
         scrollToTheEnd(By.textStartsWith("When you tap the Quick Settings icon again"))
         screenshot("end")
@@ -352,6 +370,19 @@ class AcceptanceTest {
         instrumentation.context.startActivity(intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK))
         // Right after the emulator started, this can take longer than anything else.
         find(By.pkg(APP).text("Temporary Brightness"), 3 * TIMEOUT)
+    }
+
+    private fun waitForLandscape() {
+        val end = System.currentTimeMillis() + TIMEOUT
+        while (System.currentTimeMillis() < end) {
+            try {
+                if (find(By.pkg(APP).depth(0)).visibleBounds.run { width() > height() }) return
+            } catch (_: StaleObjectException) {
+                // The app is being drawn again for the new orientation.
+            }
+            Thread.sleep(POLL)
+        }
+        throw AssertionError("The app did not turn to landscape")
     }
 
     private fun allowOverlay() = device.executeShellCommand("appops set $APP SYSTEM_ALERT_WINDOW allow")
@@ -535,5 +566,5 @@ class AcceptanceTest {
     }
 }
 
-/** The test also runs on the oldest Android that the emulator can start. The others run on Android 17 only. */
+/** The test also runs on Android 7.0, the oldest one that the app supports. The others run on Android 17 only. */
 annotation class OldestAndroid

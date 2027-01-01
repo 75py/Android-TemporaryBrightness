@@ -1,4 +1,4 @@
-# Runs the main acceptance tests on the oldest Android that the emulator can start. The results are
+# Runs the main acceptance tests on Android 7.0, the oldest one that the app supports. The results are
 # in the acceptance-results-oldest branch. The full tests on Android 17 are in acceptance.yml.
 name: Acceptance tests on the oldest Android
 
@@ -31,13 +31,13 @@ jobs:
           java-version: '17'
           cache: gradle
       - name: Run the acceptance tests
-        uses: 75py/android-acceptance@d43f49715945455b008fd4d9345c90e6d2040c8c # main
+        uses: 75py/android-acceptance@90760a6dd5506d4420a266303ac5c6c0400625ec # main
         with:
           build: ./gradlew :app:assembleAcceptance :acceptance:assembleAcceptance --console=plain
           test: >-
             ./gradlew :acceptance:connectedAcceptanceAndroidTest --console=plain
             -Pandroid.testInstrumentationRunnerArguments.annotation=com.nagopy.android.temporarybrightness.acceptance.OldestAndroid
-          android-api: '26'
+          android-api: '24'
           only: OldestAndroid
           name: acceptance-results-oldest
 
@@ -54,6 +54,6 @@ jobs:
     concurrency:
       group: acceptance-results-oldest
     steps:
-      - uses: 75py/android-acceptance/publish@d43f49715945455b008fd4d9345c90e6d2040c8c # main
+      - uses: 75py/android-acceptance/publish@90760a6dd5506d4420a266303ac5c6c0400625ec # main
         with:
           name: acceptance-results-oldest
