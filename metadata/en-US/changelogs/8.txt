@@ -1,0 +1,2 @@
+• On wide screens, the menu button now shows only its icon, without the word “MORE”.
+• Fixed a possible crash when using the Quick Settings tile.
