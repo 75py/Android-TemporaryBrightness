@@ -133,8 +133,8 @@
   "edits": [
    [
     "app/src/main/java/com/nagopy/android/temporarybrightness/TemporaryBrightnessTileService.kt",
-    "            tile.state = STATE_UNAVAILABLE",
-    "            tile.state = STATE_INACTIVE"
+    "isGranted(this) -> STATE_UNAVAILABLE",
+    "isGranted(this) -> STATE_INACTIVE"
    ]
   ]
  },
@@ -192,6 +192,21 @@
     "app/src/main/res/values-ja/strings.xml",
     "    <string name=\"tile_label\">輝度を一時的に上書きする</string>\n",
     ""
+   ]
+  ]
+ },
+ {
+  "id": "menu-with-words",
+  "what": "幅の広い画面で、メニューのボタンに「MORE」の文字が付く",
+  "expect": [
+   "appCanBeReadInLandscape",
+   "overrideStaysWhenTheDeviceChanges"
+  ],
+  "edits": [
+   [
+    "app/src/main/java/com/nagopy/android/temporarybrightness/MainScreen.kt",
+    "                IconButton(onClick = { isMenuOpen = true }) {\n",
+    "                Text(\"MORE\", Modifier.align(androidx.compose.ui.Alignment.CenterStart))\n                IconButton(onClick = { isMenuOpen = true }) {\n"
    ]
   ]
  },

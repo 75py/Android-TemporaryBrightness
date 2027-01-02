@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.LocaleList
+import android.os.PowerManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -89,8 +90,9 @@ class AcceptanceTest {
         find(By.text("Temporary Brightness needs \"display over other apps\" permission."))
         screenshot("dialog")
         tap(By.text("Grant permission"))
-        scrollTo(SETTINGS, "Tmp Brightness").click()
-        tap(By.pkg(SETTINGS).text("Allow display over other apps"))
+        // Android 7 opens the page of the app and not the list of apps.
+        if (Build.VERSION.SDK_INT >= 26) scrollTo(SETTINGS, "Tmp Brightness").click()
+        tap(By.pkg(SETTINGS).text(if (Build.VERSION.SDK_INT >= 26) "Allow display over other apps" else "Permit drawing over other apps"))
         screenshot("settings")
         // From the settings of the app to the list of apps, and then to the app.
         repeat(2) {
@@ -125,14 +127,24 @@ class AcceptanceTest {
         waitForBrightness("the last choice, $chosen") { abs(it - chosen) < 0.02f }
     }
 
+    @OldestAndroid
     @Test
     fun turningTheScreenOffEndsTheOverride() {
         val normal = brightness()
         startWithTile()
         waitForBrightness("192 of 255, the first value") { abs(it - 192 / 255f) < 0.02f }
-        device.sleep()
-        Thread.sleep(SHORT)
-        device.wakeUp()
+        // Without this, the whole device goes to sleep with the screen. The emulator of Android 7.0 does not
+        // survive that: afterwards it often stops answering adb, and the tests wait forever.
+        val awake = instrumentation.context.getSystemService(PowerManager::class.java)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "acceptance:screen-off")
+        awake.acquire(TIMEOUT)
+        try {
+            device.sleep()
+            Thread.sleep(SHORT)
+            device.wakeUp()
+        } finally {
+            awake.release()
+        }
         device.executeShellCommand("wm dismiss-keyguard")
         waitForBrightness("back to $normal") { abs(it - normal) < 0.01f }
         assertTrue("The bar is still there", device.wait(Until.gone(SLIDER), TIMEOUT))
@@ -203,6 +215,22 @@ class AcceptanceTest {
         screenshot("end")
     }
 
+    /** Turned on its side, a folded phone is so wide that there is room for more in the title bar. */
+    @OldestAndroid
+    @Test
+    fun appCanBeReadInLandscape() {
+        allowOverlay()
+        openApp()
+        device.setOrientationLandscape()
+        waitForLandscape()
+        find(By.text("How to set up"))
+        assertFalse("The menu button has words beside its icon", device.wait(Until.hasObject(By.pkg(APP).text(MENU_WORDS)), SHORT))
+        find(By.pkg(APP).desc("More"))
+        screenshot("top")
+        scrollToTheEnd(By.textStartsWith("When you tap the Quick Settings icon again"))
+        screenshot("end")
+    }
+
     @Test
     fun linksAndLicensesOpen() {
         allowOverlay()
@@ -243,8 +271,8 @@ class AcceptanceTest {
         waitForBrightness("back to $normal") { abs(it - normal) < 0.01f }
         openApp()
         find(By.text("設定方法"))
+        assertFalse("The menu button has words beside its icon", device.wait(Until.hasObject(By.pkg(APP).text(MENU_WORDS)), SHORT))
         find(By.pkg(APP).desc("More"))
-        assertFalse("The menu button has words beside its icon", device.hasObject(By.pkg(APP).text(MENU_WORDS)))
         screenshot("app-unfolded")
     }
 
@@ -361,6 +389,19 @@ class AcceptanceTest {
         find(By.pkg(APP).text("Temporary Brightness"), 3 * TIMEOUT)
     }
 
+    private fun waitForLandscape() {
+        val end = System.currentTimeMillis() + TIMEOUT
+        while (System.currentTimeMillis() < end) {
+            try {
+                if (find(By.pkg(APP).depth(0)).visibleBounds.run { width() > height() }) return
+            } catch (_: StaleObjectException) {
+                // The app is being drawn again for the new orientation.
+            }
+            Thread.sleep(POLL)
+        }
+        throw AssertionError("The app did not turn to landscape")
+    }
+
     private fun allowOverlay() = device.executeShellCommand("appops set $APP SYSTEM_ALERT_WINDOW allow")
 
     private fun openMenu(item: String) {
@@ -370,13 +411,14 @@ class AcceptanceTest {
 
     /** Really to the end, so that every run takes the same picture. */
     private fun scrollToTheEnd(last: BySelector) {
-        find(By.pkg(APP).scrollable(true))
+        // Not the size of the display: turned on its side, a foldable phone can still report the upright one.
+        val page = find(By.pkg(APP).scrollable(true)).visibleBounds
         fun swipeUp() {
-            device.swipe(device.displayWidth / 2, device.displayHeight * 4 / 5, device.displayWidth / 2, device.displayHeight / 5, 10)
+            device.swipe(page.centerX(), page.top + page.height() * 4 / 5, page.centerX(), page.top + page.height() / 5, 10)
             device.waitForIdle()
         }
-        // On a busy machine, a swipe can move the page only a little.
-        for (swipe in 1..15) {
+        // On a busy machine, a swipe can move the page only a little. In landscape, the page is many screens long.
+        for (swipe in 1..30) {
             if (device.hasObject(last)) break
             swipeUp()
         }
@@ -538,5 +580,5 @@ class AcceptanceTest {
     }
 }
 
-/** The test also runs on the oldest Android that the emulator can start. The others run on Android 17 only. */
+/** The test also runs on Android 7.0, the oldest one that the app supports. The others run on Android 17 only. */
 annotation class OldestAndroid
