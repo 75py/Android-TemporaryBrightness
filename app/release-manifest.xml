@@ -21,8 +21,10 @@
         android:allowBackup="false"
         android:supportsRtl="true"
         android:extractNativeLibs="false"
+        android:fullBackupContent="@ref"
         android:roundIcon="@ref"
-        android:appComponentFactory="androidx.core.app.CoreComponentFactory">
+        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
+        android:dataExtractionRules="@ref">
         <activity
             android:label="@ref"
             android:name="com.nagopy.android.temporarybrightness.MainActivity"
