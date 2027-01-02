@@ -1,2 +1,3 @@
 • On wide screens, the menu button now shows only its icon, without the word “MORE”.
 • Fixed a possible crash when using the Quick Settings tile.
+• On Android 15 and later, the top edge of the screen is now blue, like the app bar.
