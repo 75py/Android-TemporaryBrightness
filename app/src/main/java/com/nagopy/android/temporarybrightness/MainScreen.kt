@@ -52,9 +52,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 
@@ -97,7 +99,11 @@ fun MainScreen(
 @Composable
 private fun MainAppBar(onOpenPrivacyPolicy: () -> Unit, onOpenLicenses: () -> Unit, onOpenSourceCode: () -> Unit) {
     TopAppBar(
-        title = { Text(stringResource(R.string.app_name)) },
+        title = {
+            // The height of the app bar is fixed. With large text, the name would not fit into it.
+            val size = with(LocalDensity.current) { 20.dp.toSp() }
+            Text(stringResource(R.string.app_name), fontSize = size, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        },
         actions = {
             Box {
                 var isMenuOpen by remember { mutableStateOf(false) }

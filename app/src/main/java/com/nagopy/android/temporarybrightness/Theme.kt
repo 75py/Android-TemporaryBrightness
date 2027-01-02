@@ -22,6 +22,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 
 internal val AppBarColor = Color(0xFF2196F3)
@@ -43,7 +44,8 @@ private val Colors = lightColorScheme(
 private val Texts = Typography().run {
     copy(
             titleLarge = titleLarge.copy(fontSize = 20.sp, fontWeight = FontWeight.Medium),
-            bodyLarge = bodyLarge.copy(fontSize = 18.sp, lineHeight = 21.sp, letterSpacing = 0.sp)
+            // Japanese letters are higher than English ones, so the font decides how far apart the lines are
+            bodyLarge = bodyLarge.copy(fontSize = 18.sp, lineHeight = TextUnit.Unspecified, letterSpacing = 0.sp)
     )
 }
 
