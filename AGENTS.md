@@ -6,6 +6,7 @@ An Android app with a quick settings tile that overrides the screen brightness u
 
 - **No `INTERNET` permission in the published app.** This matters most, because libraries can add it without anyone noticing. Only the test apps in `acceptance/` and `update/` have it. If a library needs it, do without the library.
 - **A change to a screen or a feature includes its acceptance test and its row in `acceptance/CHECKLIST.md`** (in Japanese). CI checks that both name the same tests.
+- **A change to the acceptance or update tests is tried on a broken app before the pull request.** Push the branch, start `break-check.yml` on it and read why each test failed. CI fails until then. A new test gets a break of its own in `breaks.json`.
 - **A change to what the app keeps (settings, records, permissions, widgets, tiles) includes its test in `update/` and its row in `update/CHECKLIST.md`** (in Japanese).
 - **A change to logic includes a unit test** that fails without the change. There is no coverage target, so do not add tests that only repeat the code.
 - **The age signal changes nothing in the app.** The answer is thrown away. Do not store, send, show or branch on it. README has the reason and the place.

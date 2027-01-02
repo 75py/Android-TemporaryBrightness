@@ -22,6 +22,7 @@
 | 4 | クイック設定のタイルをタップする | 画面が一時的な明るさになり、調整用のバーが表示される | 自動 | `tileOverridesTheBrightnessUntilItIsTappedAgain` 01 02 |
 | 5 | バーを動かす | 画面の明るさが変わる | 自動 | `tileOverridesTheBrightnessUntilItIsTappedAgain` 03 |
 | 6 | バーから指を離して待つ | バーが消え、明るさはそのまま保たれる | 自動 | `tileOverridesTheBrightnessUntilItIsTappedAgain` 03 |
+| 21 | タイルをタップし、バーに触らずに待つ | バーが5秒ほど表示されてから消える。明るさはそのまま保たれる | 自動 | `barWaitsForATouchAndThenHides` 01 |
 | 7 | 明るさを変えたまま、ほかのアプリを使う | 明るさが保たれ、ほかのアプリをふつうに操作できる | 自動 | `otherAppsCanBeUsedWhileTheBrightnessIsOverridden` 01 |
 | 8 | もう一度タイルをタップする | 元の明るさに戻る | 自動 | `tileOverridesTheBrightnessUntilItIsTappedAgain` 04 |
 | 9 | 元に戻してから、またタイルをタップする | 前回選んだ明るさになる | 自動 | `tileOverridesTheBrightnessUntilItIsTappedAgain` |
