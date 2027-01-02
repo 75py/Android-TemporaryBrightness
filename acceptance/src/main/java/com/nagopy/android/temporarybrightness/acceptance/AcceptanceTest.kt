@@ -129,6 +129,19 @@ class AcceptanceTest {
         waitForBrightness("the last choice, $chosen") { abs(it - chosen) < 0.02f }
     }
 
+    /** The other tests bring the bar back when it is gone too early, so only this one notices that. */
+    @Test
+    fun barWaitsForATouchAndThenHides() {
+        startWithTile(hasToSeeTheBar = true)
+        // The bar stays for 5 seconds. A busy machine can take some of them to find it.
+        val seen = System.currentTimeMillis()
+        assertTrue("The bar is still there", withoutWaitingForIdle { device.wait(Until.gone(SLIDER), TIMEOUT) })
+        val stayed = System.currentTimeMillis() - seen
+        assertTrue("The bar was there for $stayed ms only", stayed > 2_000)
+        waitForBrightness("192 of 255, the first value") { abs(it - 192 / 255f) < 0.02f }
+        screenshot("bar-hidden")
+    }
+
     @OldestAndroid
     @Test
     fun turningTheScreenOffEndsTheOverride() {
@@ -292,19 +305,22 @@ class AcceptanceTest {
         device.executeShellCommand("am start -W -a android.intent.action.MAIN -c android.intent.category.HOME")
     }
 
-    private fun startWithTile(screenshotOfTiles: Boolean = false): UiObject2 {
+    private fun startWithTile(screenshotOfTiles: Boolean = false, hasToSeeTheBar: Boolean = false): UiObject2 {
         allowOverlay()
         device.executeShellCommand("cmd statusbar add-tile $TILE")
         openTiles()
         find(TILE_BUTTON)
         if (screenshotOfTiles) screenshot("tiles")
+        val normal = brightness()
         tap(TILE_BUTTON)
-        // The panel closes by itself, and the bar appears. On a busy machine, the bar can hide itself before the panel
-        // has closed. Two more taps bring it back, but only if the first one did start the override.
+        // The panel closes by itself, and the bar appears.
+        if (hasToSeeTheBar) return findSlider()
         withoutWaitingForIdle { device.wait(Until.findObject(SLIDER), 2 * SHORT) }?.let { return it }
-        tapTile()
-        tapTile()
-        return findSlider()
+        // On a busy machine, the bar can hide itself before the panel has closed. Then bring it back, but only when
+        // the tap did start the override. The page with the results says so.
+        waitForBrightness("another than $normal, so the tap did nothing") { abs(it - normal) > 0.01f }
+        output("retries.txt").appendText("The tile was on, but the bar was not there, and was brought back\n")
+        return bringBarBack()
     }
 
     /**
@@ -340,12 +356,10 @@ class AcceptanceTest {
     }
 
     /** Brings the bar back when it has hidden itself: it stays for 5 seconds only. */
-    private fun bringBarBack() {
-        if (!device.hasObject(SLIDER)) {
-            tapTile()
-            tapTile()
-            findSlider()
-        }
+    private fun bringBarBack(): UiObject2 = withoutWaitingForIdle { device.findObject(SLIDER) } ?: run {
+        tapTile()
+        tapTile()
+        findSlider()
     }
 
     /** Takes the picture again if the bar hid itself before it was taken, as on a busy machine. */
@@ -359,15 +373,12 @@ class AcceptanceTest {
         fail("The picture was taken too late to show the bar")
     }
 
-    /** Brings the bar back again if it hid itself before the test read where it is, as on a busy machine. */
     private fun dragTo(position: Float) {
-        val bounds = (1..3).firstNotNullOfOrNull {
-            bringBarBack()
-            runCatching { withoutWaitingForIdle { device.findObject(SLIDER)?.visibleBounds } }.getOrNull()
-        }
-        assertNotNull("The bar hid itself before it could be dragged", bounds)
+        // Looks only once. Between two looks, the bar can hide itself.
+        val bar = bringBarBack()
+        val bounds = withoutWaitingForIdle { bar.visibleBounds }
         device.swipe(
-            bounds!!.centerX() + bounds.width() / 4,
+            bounds.centerX() + bounds.width() / 4,
             bounds.centerY(),
             bounds.left + (bounds.width() * position).toInt(),
             bounds.centerY(),

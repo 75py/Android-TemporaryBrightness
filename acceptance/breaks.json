@@ -125,6 +125,20 @@
   ]
  },
  {
+  "id": "bar-too-short",
+  "what": "調整用のバーが、出てすぐに消える",
+  "expect": [
+   "barWaitsForATouchAndThenHides"
+  ],
+  "edits": [
+   [
+    "app/src/main/java/com/nagopy/android/temporarybrightness/BrightnessOverride.kt",
+    "        }, 5000)\n",
+    "        }, 2500)\n"
+   ]
+  ]
+ },
+ {
   "id": "tile-crash-without-permission",
   "what": "許可がなくても、タイルが使える状態で出る",
   "expect": [
