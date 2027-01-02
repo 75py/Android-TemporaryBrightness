@@ -35,6 +35,22 @@ passing run on `main`. A change on a screen does not fail the run.
 If you change a screen or a feature, change its test and CHECKLIST.md in the same pull request. Not covered: real
 devices and a real age signal response.
 
+## Tests of an update
+
+`update/` checks what a fresh install cannot show: that nothing is lost when someone who uses the
+published version updates the app. It installs the published version, sets it up the way a person does,
+installs the new version over it, and looks at the chosen brightness, the overlay permission and the
+tile, also when the update arrives during an override. [GitHub Actions](.github/workflows/update.yml)
+runs it for every pull request and for `main`. The results are in the
+[acceptance-results-update](https://github.com/75py/Android-TemporaryBrightness/tree/acceptance-results-update)
+branch, and [CHECKLIST.md](update/CHECKLIST.md) (in Japanese) lists what should stay.
+
+Both versions are built from source and signed with **the same test key**. The files that Google Play
+delivers, and an update with the real key, are not tested here.
+
+After a new version is published, raise `update-from` in the workflow to its tag. If you save something
+new, add it to these tests and to CHECKLIST.md in the same pull request.
+
 ## Release notes
 
 Every pull request that raises `versionCode` adds the Google Play release notes for that version,
@@ -56,7 +72,7 @@ Temporary Brightness must not have the `INTERNET` permission, so it cannot conne
 Libraries can add the permission without anyone noticing, so the acceptance tests look at the permissions
 of the release build and fail when it is there (`apk` in `.github/workflows/acceptance.yml`, done by
 [android-acceptance](https://github.com/75py/android-acceptance)).
-Only the separate test app in `acceptance/` has it, to fold the emulator. That app is never published.
+Only the separate test apps in `acceptance/` and `update/` have it, to fold the emulator. They are never published.
 
 ## Age signal (California)
 
