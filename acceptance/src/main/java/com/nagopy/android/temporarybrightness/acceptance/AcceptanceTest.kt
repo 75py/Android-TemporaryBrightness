@@ -1,6 +1,8 @@
 package com.nagopy.android.temporarybrightness.acceptance
 
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.LocaleList
@@ -184,10 +186,15 @@ class AcceptanceTest {
         tapTile()
         assertFalse("The bar is there", device.wait(Until.hasObject(SLIDER), SHORT))
         waitForBrightness("unchanged, $normal") { abs(it - normal) < 0.01f }
+        // Android shows a tile that cannot be used in a darker color. Its button says nothing about it on Android 17.
         openTiles()
-        // Android shows a tile that cannot be used in grey and does not let anyone tap it.
-        assertFalse("The tile looks usable", find(TILE_BUTTON).isClickable)
+        val unusable = tileBrightness()
         screenshot("tile")
+        device.executeShellCommand("cmd statusbar collapse")
+        allowOverlay()
+        openTiles()
+        val usable = tileBrightness()
+        assertTrue("The tile looks usable: $unusable, and $usable with the permission", usable - unusable > 30)
     }
 
     @Test
@@ -308,6 +315,15 @@ class AcceptanceTest {
         } finally {
             configurator.waitForIdleTimeout = before
         }
+    }
+
+    /** How bright the tile is drawn on average, from 0 to 255. */
+    private fun tileBrightness(): Int {
+        val tile = find(TILE_BUTTON).visibleBounds
+        val screen = instrumentation.uiAutomation.takeScreenshot()!!.copy(Bitmap.Config.ARGB_8888, false)
+        val pixels = IntArray(tile.width() * tile.height())
+        screen.getPixels(pixels, 0, tile.width(), tile.left, tile.top, tile.width(), tile.height())
+        return pixels.map { (Color.red(it) + Color.green(it) + Color.blue(it)) / 3 }.average().toInt()
     }
 
     private fun tapTile() {
