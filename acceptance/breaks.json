@@ -221,5 +221,19 @@
     ""
    ]
   ]
+ },
+ {
+  "id": "menu-not-translated",
+  "what": "日本語の設定でも、メニューの項目が英語になる",
+  "expect": [
+   "japaneseIsShown"
+  ],
+  "edits": [
+   [
+    "app/src/main/res/values-ja/strings.xml",
+    "    <string name=\"source_code\">ソースコード</string>\n",
+    ""
+   ]
+  ]
  }
 ]

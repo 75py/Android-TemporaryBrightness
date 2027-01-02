@@ -209,6 +209,9 @@ class AcceptanceTest {
         screenshot("top")
         scrollToTheEnd(By.textStartsWith("クイック設定パネルのアイコンをもう一度タップ"))
         screenshot("end")
+        tap(By.pkg(APP).desc("その他のオプション"))
+        for (item in listOf("プライバシーポリシー", "オープンソースライセンス", "ソースコード")) find(By.text(item))
+        screenshot("menu")
     }
 
     @OldestAndroid
