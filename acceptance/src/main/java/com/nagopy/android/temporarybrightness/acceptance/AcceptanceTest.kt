@@ -131,7 +131,7 @@ class AcceptanceTest {
     /** The other tests bring the bar back when it is gone too early, so only this one notices that. */
     @Test
     fun barWaitsForATouchAndThenHides() {
-        startWithTile()
+        startWithTile(hasToSeeTheBar = true)
         // The bar stays for 5 seconds. A busy machine can take some of them to find it.
         val seen = System.currentTimeMillis()
         assertTrue("The bar is still there", withoutWaitingForIdle { device.wait(Until.gone(SLIDER), TIMEOUT) })
@@ -301,15 +301,22 @@ class AcceptanceTest {
         device.executeShellCommand("am start -W -a android.intent.action.MAIN -c android.intent.category.HOME")
     }
 
-    private fun startWithTile(screenshotOfTiles: Boolean = false): UiObject2 {
+    private fun startWithTile(screenshotOfTiles: Boolean = false, hasToSeeTheBar: Boolean = false): UiObject2 {
         allowOverlay()
         device.executeShellCommand("cmd statusbar add-tile $TILE")
         openTiles()
         find(TILE_BUTTON)
         if (screenshotOfTiles) screenshot("tiles")
+        val normal = brightness()
         tap(TILE_BUTTON)
         // The panel closes by itself, and the bar appears.
-        return findSlider()
+        if (hasToSeeTheBar) return findSlider()
+        withoutWaitingForIdle { device.wait(Until.findObject(SLIDER), 2 * SHORT) }?.let { return it }
+        // On a busy machine, the bar can hide itself before the panel has closed. Then bring it back, but only when
+        // the tap did start the override. The page with the results says so.
+        waitForBrightness("another than $normal, so the tap did nothing") { abs(it - normal) > 0.01f }
+        output("retries.txt").appendText("The tile was on, but the bar was not there, and was brought back\n")
+        return bringBarBack()
     }
 
     /**
