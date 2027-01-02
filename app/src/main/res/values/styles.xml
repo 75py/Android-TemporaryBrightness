@@ -16,20 +16,10 @@
 
 <resources>
 
-    <!-- Base application theme. -->
-    <style name="AppTheme" parent="Theme.AppCompat.Light.DarkActionBar">
-        <!-- Customize your theme here. -->
-        <item name="colorPrimary">@color/primary</item>
-        <item name="colorPrimaryDark">@color/primary_dark</item>
-        <item name="colorAccent">@color/accent</item>
+    <!-- The screens have their own colors in Theme.kt. This one colors the bar over other apps. -->
+    <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:colorPrimary">@color/primary</item>
+        <item name="android:colorAccent">@color/accent</item>
     </style>
-
-    <style name="MyTextAppearance.H1" parent="TextAppearance.AppCompat.Headline" />
-
-    <style name="MyTextAppearance.H1.P" parent="TextAppearance.AppCompat.Medium" />
-
-    <style name="MyTextAppearance.H2" parent="TextAppearance.AppCompat.Title" />
-
-    <style name="MyTextAppearance.H2.P" parent="TextAppearance.AppCompat.Medium" />
 
 </resources>

@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!--
-  The open source licenses screen (play-services-oss-licenses) looks up its layouts by name.
-  Resource shrinking can't see that since Android Gradle plugin 9, so without this the screen crashes.
--->
-<resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@layout/libraries_social_licenses_*,@layout/license_*,@string/license_*" />

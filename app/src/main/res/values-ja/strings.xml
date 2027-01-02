@@ -39,5 +39,9 @@
     <string name="h_tap_qs_icon">2. 「Temporary Brightness」アイコンをタップ</string>
     <string name="p_tap_qs_icon">輝度の上書きが開始します。\n輝度を調整する場合は、画面上部に表示されるバーを使用します。</string>
     <string name="p_tap_qs_icon2">クイック設定パネルのアイコンをもう一度タップするか、画面を消灯すると、輝度の上書きが終了します。</string>
+
+    <string name="action_more">その他のオプション</string>
     <string name="privacy_policy">プライバシーポリシー</string>
+    <string name="open_source_license">オープンソースライセンス</string>
+    <string name="source_code">ソースコード</string>
 </resources>

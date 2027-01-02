@@ -70,8 +70,10 @@ class UpdateTest : UpdateDevice() {
 
         openApp()
         find(By.text("How to set up"))
-        val allowed = find(By.text(Pattern.compile("display over other apps is allowed", Pattern.CASE_INSENSITIVE)))
-        assertFalse("The app asks for the permission again", allowed.isEnabled)
+        // Up to 1.0.7, the text is the button itself. With Compose, it is a part of its own inside the button.
+        val allowed = By.text(Pattern.compile("display over other apps is allowed", Pattern.CASE_INSENSITIVE))
+        val button = find(allowed).run { if (isEnabled) parent else this }
+        assertFalse("The app asks for the permission again", button.isEnabled)
         screenshot("app")
     }
 

@@ -18,23 +18,25 @@ package com.nagopy.android.temporarybrightness
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
-import android.view.Menu
-import android.view.MenuItem
-import android.view.View
-import androidx.appcompat.app.AppCompatActivity
-import androidx.databinding.DataBindingUtil
-import com.google.android.gms.oss.licenses.OssLicensesMenuActivity
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.google.android.gms.oss.licenses.v2.OssLicensesMenuActivity
 import com.nagopy.android.overlayviewmanager.OverlayViewManager
-import com.nagopy.android.temporarybrightness.databinding.ActivityMainBinding
 import dagger.hilt.android.AndroidEntryPoint
 import timber.log.Timber
 import javax.inject.Inject
 
 @AndroidEntryPoint
-class MainActivity : AppCompatActivity() {
+class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var overlayViewManager: OverlayViewManager
@@ -42,21 +44,28 @@ class MainActivity : AppCompatActivity() {
     @Inject
     lateinit var handler: Handler
 
-    private lateinit var binding: ActivityMainBinding
+    private var canDrawOverlays by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // White icons on the blue app bar, which reaches behind the status bar
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.BLACK)
+        )
         super.onCreate(savedInstanceState)
 
-        if (!canDrawOverlays()) {
-            OverlayPermissionDialogFragment.show(supportFragmentManager)
+        canDrawOverlays = canDrawOverlays()
+        setContent {
+            TemporaryBrightnessTheme {
+                MainScreen(
+                    canDrawOverlays = canDrawOverlays,
+                    onRequestPermission = ::openOverlayPermissionSettings,
+                    onOpenPrivacyPolicy = { openUrl(getString(R.string.privacy_policy_url)) },
+                    onOpenLicenses = { startActivity(Intent(this, OssLicensesMenuActivity::class.java)) },
+                    onOpenSourceCode = { openUrl("https://github.com/75py/Android-TemporaryBrightness") }
+                )
+            }
         }
-
-        binding = DataBindingUtil.setContentView(this, R.layout.activity_main)
-        binding.root.applySystemBarPadding()
-        binding.canDrawOverlays = canDrawOverlays()
-        binding.expandHowToSetUp = true
-        binding.expandHowToUse = true
-        binding.maxImageWidth = resources.displayMetrics.widthPixels * 2 / 3
 
         if (savedInstanceState == null) {
             requestAgeSignal(this)
@@ -66,35 +75,19 @@ class MainActivity : AppCompatActivity() {
     override fun onRestart() {
         super.onRestart()
         handler.postDelayed({
-            binding.canDrawOverlays = canDrawOverlays()
+            canDrawOverlays = canDrawOverlays()
         }, 500)
     }
 
-    fun onClick(view: View) {
-        when (view.id) {
-            R.id.btn_requestPermission -> openOverlayPermissionSettings()
-        }
-    }
-
-    override fun onCreateOptionsMenu(menu: Menu?): Boolean {
-        menuInflater.inflate(R.menu.activity_main, menu)
-        return super.onCreateOptionsMenu(menu)
-    }
-
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        when (item.itemId) {
-            R.id.menu_license -> {
-                startActivity(Intent(this, OssLicensesMenuActivity::class.java))
-            }
-            R.id.menu_privacy_policy -> openUrl(getString(R.string.privacy_policy_url))
-            R.id.menu_source_code -> {
-                openUrl("https://github.com/75py/Android-TemporaryBrightness")
-            }
-        }
-        return super.onOptionsItemSelected(item)
-    }
-
     private fun canDrawOverlays() = overlayViewManager.overlayPermission().isGranted(this)
+
+    private fun openOverlayPermissionSettings() {
+        try {
+            startActivity(overlayViewManager.overlayPermission().settingsIntent(this))
+        } catch (e: ActivityNotFoundException) {
+            Timber.w(e, "The overlay permission settings are unavailable")
+        }
+    }
 
     private fun openUrl(url: String) {
         try {

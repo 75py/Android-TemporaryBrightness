@@ -20,10 +20,6 @@ updates:
     # Leaves time for others to notice a bad or hijacked release.
     cooldown:
       default-days: 7
-    ignore:
-      # From 17.4.0 it brings Compose for a new screen that this app doesn't use, and the app grows by 60%.
-      - dependency-name: com.google.android.gms:play-services-oss-licenses
-        versions: ["[17.4.0,)"]
     groups:
       libraries:
         patterns: ["*"]

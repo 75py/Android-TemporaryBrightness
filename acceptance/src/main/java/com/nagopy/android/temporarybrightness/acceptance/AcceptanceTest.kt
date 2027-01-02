@@ -91,7 +91,7 @@ class AcceptanceTest {
         openApp()
         find(By.text("Temporary Brightness needs \"display over other apps\" permission."))
         screenshot("dialog")
-        tap(button("Grant permission"))
+        tap(By.text("Grant permission"))
         // Android 7 opens the page of the app and not the list of apps.
         if (Build.VERSION.SDK_INT >= 26) scrollTo(SETTINGS, "Tmp Brightness").click()
         tap(By.pkg(SETTINGS).text(if (Build.VERSION.SDK_INT >= 26) "Allow display over other apps" else "Permit drawing over other apps"))
@@ -101,8 +101,9 @@ class AcceptanceTest {
             if (!device.hasObject(By.pkg(APP))) device.pressBack()
             device.waitForIdle()
         }
-        val allowed = find(button("display over other apps is Allowed"))
-        assertTrue("The button is still enabled", !allowed.isEnabled)
+        val allowed = By.text("Display over other apps is allowed")
+        find(allowed)
+        assertTrue("The button is still enabled", device.hasObject(By.pkg(APP).enabled(false).hasDescendant(allowed)))
         screenshot("allowed")
     }
 
@@ -221,6 +222,9 @@ class AcceptanceTest {
         screenshot("top")
         scrollToTheEnd(By.textStartsWith("クイック設定パネルのアイコンをもう一度タップ"))
         screenshot("end")
+        tap(By.pkg(APP).desc("その他のオプション"))
+        for (item in listOf("プライバシーポリシー", "オープンソースライセンス", "ソースコード")) find(By.text(item))
+        screenshot("menu")
     }
 
     @OldestAndroid
@@ -291,7 +295,7 @@ class AcceptanceTest {
         openApp()
         find(By.text("設定方法"))
         assertFalse("The menu button has words beside its icon", device.wait(Until.hasObject(By.pkg(APP).text(MENU_WORDS)), SHORT))
-        find(By.pkg(APP).desc("More"))
+        find(By.pkg(APP).desc("その他のオプション"))
         screenshot("app-unfolded")
     }
 
@@ -433,10 +437,6 @@ class AcceptanceTest {
     }
 
     private fun allowOverlay() = device.executeShellCommand("appops set $APP SYSTEM_ALERT_WINDOW allow")
-
-    /** Buttons show their text in capitals. */
-    private fun button(text: String): BySelector =
-        By.text(Pattern.compile(Pattern.quote(text), Pattern.CASE_INSENSITIVE))
 
     private fun openMenu(item: String) {
         tap(By.pkg(APP).desc("More"))
@@ -597,7 +597,7 @@ class AcceptanceTest {
         val TILE_BUTTON: BySelector = By.pkg("com.android.systemui").descContains("Override screen brightness")
         val JAPANESE_TILE: BySelector = By.pkg("com.android.systemui").descContains("輝度を一時的に上書きする")
         val SLIDER: BySelector = By.pkg(APP).clazz("android.widget.SeekBar")
-        val MENU_WORDS: Pattern = Pattern.compile("more", Pattern.CASE_INSENSITIVE)
+        val MENU_WORDS: Pattern = Pattern.compile("more|その他のオプション", Pattern.CASE_INSENSITIVE)
         const val SETTLE = 1_500L
         const val SHORT = 3_000L
         const val TIMEOUT = 20_000L
