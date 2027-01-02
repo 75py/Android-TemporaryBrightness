@@ -7,8 +7,8 @@
   ],
   "edits": [
    [
-    "app/src/main/java/com/nagopy/android/temporarybrightness/OverlayPermissionDialogFragment.kt",
-    "                requireActivity().openOverlayPermissionSettings()\n",
+    "app/src/main/java/com/nagopy/android/temporarybrightness/MainScreen.kt",
+    "                onRequestPermission()\n",
     ""
    ]
   ]
@@ -161,9 +161,9 @@
   ],
   "edits": [
    [
-    "app/src/main/res/layout/activity_main.xml",
-    "android:text=\"@string/p_tap_qs_icon2\"",
-    "android:text=\"\""
+    "app/src/main/java/com/nagopy/android/temporarybrightness/MainScreen.kt",
+    "    Description(R.string.p_tap_qs_icon2)\n",
+    ""
    ]
   ]
  },
@@ -201,9 +201,9 @@
   "expect": [],
   "edits": [
    [
-    "app/src/main/res/layout/activity_main.xml",
-    "android:src=\"@drawable/qs_edit\"",
-    "android:src=\"@null\""
+    "app/src/main/java/com/nagopy/android/temporarybrightness/MainScreen.kt",
+    "    Picture(R.drawable.qs_edit)\n",
+    ""
    ]
   ]
  }

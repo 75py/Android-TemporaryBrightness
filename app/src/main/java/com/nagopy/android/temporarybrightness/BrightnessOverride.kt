@@ -22,16 +22,17 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.graphics.Color
 import android.os.Handler
-import android.view.LayoutInflater
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.widget.FrameLayout
 import android.widget.SeekBar
 import com.nagopy.android.overlayviewmanager.OverlayResult
 import com.nagopy.android.overlayviewmanager.OverlaySpec
 import com.nagopy.android.overlayviewmanager.OverlayState
 import com.nagopy.android.overlayviewmanager.OverlayTouchMode
 import com.nagopy.android.overlayviewmanager.OverlayViewManager
-import com.nagopy.android.temporarybrightness.databinding.ViewOverrideBinding
 import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -44,18 +45,29 @@ class BrightnessOverride @Inject constructor(
         overlayViewManager: OverlayViewManager
 ) : SeekBar.OnSeekBarChangeListener {
 
-    private val binding = ViewOverrideBinding.inflate(LayoutInflater.from(context)).apply {
-        onSeekBarChangeListener = this@BrightnessOverride
-        brightness = userSettings.getOverrideBrightness()
+    // Not Compose: one seek bar outside of any activity does not need the lifecycle that Compose asks for
+    private val bar = FrameLayout(context).apply {
+        setBackgroundColor(Color.WHITE)
+        val padding = (16 * resources.displayMetrics.density).toInt()
+        setPadding(padding, padding, padding, padding)
+        addView(
+                SeekBar(context).apply {
+                    max = 255
+                    progress = userSettings.getOverrideBrightness()
+                    setOnSeekBarChangeListener(this@BrightnessOverride)
+                },
+                MATCH_PARENT,
+                WRAP_CONTENT
+        )
     }
 
     val overlayView = overlayViewManager.newOverlayView(
-            binding.root,
+            bar,
             OverlaySpec(
                     width = MATCH_PARENT,
                     touchMode = OverlayTouchMode.INTERACTIVE,
                     alpha = SEEK_BAR_ALPHA,
-                    screenBrightness = binding.brightness / 255f
+                    screenBrightness = userSettings.getOverrideBrightness() / 255f
             )
     )
 

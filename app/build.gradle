@@ -17,6 +17,7 @@
 plugins {
     id 'com.android.application'
     id 'com.android.legacy-kapt'
+    id 'org.jetbrains.kotlin.plugin.compose'
     id 'com.google.dagger.hilt.android'
     id "com.google.android.gms.oss-licenses-plugin"
 }
@@ -24,7 +25,10 @@ plugins {
 
 android {
     namespace 'com.nagopy.android.temporarybrightness'
-    compileSdk 37
+    // Compose needs 37.1, not only 37.
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
     defaultConfig {
         applicationId "com.nagopy.android.temporarybrightness"
         minSdkVersion 24
@@ -59,7 +63,7 @@ android {
         }
     }
     buildFeatures {
-        dataBinding true
+        compose true
         buildConfig true
     }
 }
@@ -69,7 +73,11 @@ kotlin {
 }
 
 dependencies {
-    implementation 'androidx.appcompat:appcompat:1.8.0'
+    implementation platform('androidx.compose:compose-bom:2026.12.00')
+    implementation 'androidx.activity:activity-compose:1.13.1'
+    implementation 'androidx.compose.material3:material3'
+    implementation 'androidx.compose.ui:ui-tooling-preview'
+    debugImplementation 'androidx.compose.ui:ui-tooling'
     implementation 'androidx.preference:preference-ktx:1.2.1'
     implementation 'com.jakewharton.timber:timber:4.7.1'
 
@@ -80,7 +88,7 @@ dependencies {
     kapt "com.google.dagger:hilt-android-compiler:2.61"
 
     implementation 'com.google.android.play:age-signals:0.0.6'
-    implementation 'com.google.android.gms:play-services-oss-licenses:17.3.0'
+    implementation 'com.google.android.gms:play-services-oss-licenses:17.5.3'
 
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.robolectric:robolectric:4.18.1'

@@ -88,7 +88,7 @@ class AcceptanceTest {
         openApp()
         find(By.text("Temporary Brightness needs \"display over other apps\" permission."))
         screenshot("dialog")
-        tap(button("Grant permission"))
+        tap(By.text("Grant permission"))
         scrollTo(SETTINGS, "Tmp Brightness").click()
         tap(By.pkg(SETTINGS).text("Allow display over other apps"))
         screenshot("settings")
@@ -97,8 +97,9 @@ class AcceptanceTest {
             if (!device.hasObject(By.pkg(APP))) device.pressBack()
             device.waitForIdle()
         }
-        val allowed = find(button("display over other apps is Allowed"))
-        assertTrue("The button is still enabled", !allowed.isEnabled)
+        val allowed = By.text("Display over other apps is allowed")
+        find(allowed)
+        assertTrue("The button is still enabled", device.hasObject(By.pkg(APP).enabled(false).hasDescendant(allowed)))
         screenshot("allowed")
     }
 
@@ -355,10 +356,6 @@ class AcceptanceTest {
     }
 
     private fun allowOverlay() = device.executeShellCommand("appops set $APP SYSTEM_ALERT_WINDOW allow")
-
-    /** Buttons show their text in capitals. */
-    private fun button(text: String): BySelector =
-        By.text(Pattern.compile(Pattern.quote(text), Pattern.CASE_INSENSITIVE))
 
     private fun openMenu(item: String) {
         tap(By.pkg(APP).desc("More"))
