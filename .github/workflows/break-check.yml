@@ -50,6 +50,8 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: gradle
+      # Many jobs at once get "429 Too Many Requests" from Maven Central, so they use the copy of Google.
+      - run: mkdir -p ~/.gradle/init.d && cp break-check/mirror.gradle ~/.gradle/init.d/
       - run: python3 break-check/break-app.py apply ${{ matrix.id }}
       - run: ./gradlew :app:assembleAcceptance :acceptance:assembleAcceptance --console=plain
       # The build is above, so that a break that does not even compile makes the job fail.
