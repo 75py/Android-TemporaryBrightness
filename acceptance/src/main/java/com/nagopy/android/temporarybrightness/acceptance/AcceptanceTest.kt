@@ -345,12 +345,10 @@ class AcceptanceTest {
     }
 
     /** Brings the bar back when it has hidden itself: it stays for 5 seconds only. */
-    private fun bringBarBack() {
-        if (!device.hasObject(SLIDER)) {
-            tapTile()
-            tapTile()
-            findSlider()
-        }
+    private fun bringBarBack(): UiObject2 = withoutWaitingForIdle { device.findObject(SLIDER) } ?: run {
+        tapTile()
+        tapTile()
+        findSlider()
     }
 
     /** Takes the picture again if the bar hid itself before it was taken, as on a busy machine. */
@@ -365,8 +363,9 @@ class AcceptanceTest {
     }
 
     private fun dragTo(position: Float) {
-        bringBarBack()
-        val bounds = findSlider().visibleBounds
+        // Looks only once. Between two looks, the bar can hide itself.
+        val bar = bringBarBack()
+        val bounds = withoutWaitingForIdle { bar.visibleBounds }
         device.swipe(
             bounds.centerX() + bounds.width() / 4,
             bounds.centerY(),
