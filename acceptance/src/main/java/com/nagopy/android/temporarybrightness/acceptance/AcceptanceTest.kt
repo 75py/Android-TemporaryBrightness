@@ -1,6 +1,8 @@
 package com.nagopy.android.temporarybrightness.acceptance
 
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.LocaleList
@@ -126,6 +128,19 @@ class AcceptanceTest {
         waitForBrightness("the last choice, $chosen") { abs(it - chosen) < 0.02f }
     }
 
+    /** The other tests bring the bar back when it is gone too early, so only this one notices that. */
+    @Test
+    fun barWaitsForATouchAndThenHides() {
+        startWithTile()
+        // The bar stays for 5 seconds. A busy machine can take some of them to find it.
+        val seen = System.currentTimeMillis()
+        assertTrue("The bar is still there", withoutWaitingForIdle { device.wait(Until.gone(SLIDER), TIMEOUT) })
+        val stayed = System.currentTimeMillis() - seen
+        assertTrue("The bar was there for $stayed ms only", stayed > 2_000)
+        waitForBrightness("192 of 255, the first value") { abs(it - 192 / 255f) < 0.02f }
+        screenshot("bar-hidden")
+    }
+
     @OldestAndroid
     @Test
     fun turningTheScreenOffEndsTheOverride() {
@@ -183,10 +198,15 @@ class AcceptanceTest {
         tapTile()
         assertFalse("The bar is there", device.wait(Until.hasObject(SLIDER), SHORT))
         waitForBrightness("unchanged, $normal") { abs(it - normal) < 0.01f }
+        // Android shows a tile that cannot be used in a darker color. Its button says nothing about it on Android 17.
         openTiles()
-        // Android shows a tile that cannot be used in grey and does not let anyone tap it.
-        assertFalse("The tile looks usable", find(TILE_BUTTON).isClickable)
+        val unusable = tileBrightness()
         screenshot("tile")
+        device.executeShellCommand("cmd statusbar collapse")
+        allowOverlay()
+        openTiles()
+        val usable = tileBrightness()
+        assertTrue("The tile looks usable: $unusable, and $usable with the permission", usable - unusable > 30)
     }
 
     @Test
@@ -296,15 +316,26 @@ class AcceptanceTest {
      * The bar stays for 5 seconds only. On a busy machine, the test otherwise waits up to 10 seconds for a
      * moment without any change on the screen before it looks at all.
      */
-    private fun findSlider(): UiObject2 {
+    private fun findSlider(): UiObject2 = withoutWaitingForIdle { find(SLIDER) }
+
+    private fun <T> withoutWaitingForIdle(action: () -> T): T {
         val configurator = Configurator.getInstance()
         val before = configurator.waitForIdleTimeout
         configurator.waitForIdleTimeout = POLL
         try {
-            return find(SLIDER)
+            return action()
         } finally {
             configurator.waitForIdleTimeout = before
         }
+    }
+
+    /** How bright the tile is drawn on average, from 0 to 255. */
+    private fun tileBrightness(): Int {
+        val tile = find(TILE_BUTTON).visibleBounds
+        val screen = instrumentation.uiAutomation.takeScreenshot()!!.copy(Bitmap.Config.ARGB_8888, false)
+        val pixels = IntArray(tile.width() * tile.height())
+        screen.getPixels(pixels, 0, tile.width(), tile.left, tile.top, tile.width(), tile.height())
+        return pixels.map { (Color.red(it) + Color.green(it) + Color.blue(it)) / 3 }.average().toInt()
     }
 
     private fun tapTile() {
