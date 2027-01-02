@@ -38,7 +38,8 @@ class TemporaryBrightnessTileService : TileService() {
 
     override fun onClick() {
         Timber.d("onClick")
-        when (qsTile.state) {
+        // Not the state of the tile, which Android may not have handed over yet.
+        when (currentState()) {
             STATE_ACTIVE -> {
                 brightnessOverride.stopOverride()
             }
@@ -92,17 +93,16 @@ class TemporaryBrightnessTileService : TileService() {
         Timber.d("onStopListening")
     }
 
+    private fun currentState(): Int = when {
+        !overlayViewManager.overlayPermission().isGranted(this) -> STATE_UNAVAILABLE
+        brightnessOverride.isEnabled() -> STATE_ACTIVE
+        else -> STATE_INACTIVE
+    }
+
     private fun updateTile() {
-        val tile = qsTile
-        if (overlayViewManager.overlayPermission().isGranted(this)) {
-            if (brightnessOverride.isEnabled()) {
-                tile.state = STATE_ACTIVE
-            } else {
-                tile.state = STATE_INACTIVE
-            }
-        } else {
-            tile.state = STATE_UNAVAILABLE
-        }
+        // Android can call this service before it hands over the tile, so this can be null.
+        val tile = qsTile ?: return
+        tile.state = currentState()
         tile.updateTile()
     }
 }
