@@ -1,0 +1,23 @@
+[
+ {
+  "id": "brightness-lost",
+  "what": "明るさの保存の名前が変わり、更新すると最初の明るさに戻る",
+  "expect": ["brightnessTileAndPermissionStay", "updateDuringAnOverrideLeavesNothingBehind"],
+  "edits": [["app/src/main/java/com/nagopy/android/temporarybrightness/UserSettings.kt", "= \"OVERRIDE_BRIGHTNESS\"", "= \"BRIGHTNESS\""]]
+ },
+ {
+  "id": "tile-lost",
+  "what": "タイルのクラス名が変わり、置いていたタイルが更新すると使えなくなる",
+  "expect": ["brightnessTileAndPermissionStay", "updateDuringAnOverrideLeavesNothingBehind"],
+  "edits": [
+   ["app/src/main/AndroidManifest.xml", "android:name=\".TemporaryBrightnessTileService\"", "android:name=\".BrightnessTileService\""],
+   ["app/src/main/java/com/nagopy/android/temporarybrightness/TemporaryBrightnessTileService.kt", "class TemporaryBrightnessTileService : TileService()", "class BrightnessTileService : TileService()"]
+  ]
+ },
+ {
+  "id": "tile-stays-on",
+  "what": "タイルの表示を直さなくなり、更新で上書きが終わってもタイルがオンのまま",
+  "expect": ["updateDuringAnOverrideLeavesNothingBehind"],
+  "edits": [["app/src/main/java/com/nagopy/android/temporarybrightness/TemporaryBrightnessTileService.kt", "        Timber.d(\"onStartListening\")\n        updateTile()\n", "        Timber.d(\"onStartListening\")\n"]]
+ }
+]
