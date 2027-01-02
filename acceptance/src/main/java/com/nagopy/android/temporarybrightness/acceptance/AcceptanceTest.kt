@@ -282,7 +282,7 @@ class AcceptanceTest {
         openApp()
         find(By.text("設定方法"))
         assertFalse("The menu button has words beside its icon", device.wait(Until.hasObject(By.pkg(APP).text(MENU_WORDS)), SHORT))
-        find(By.pkg(APP).desc("More"))
+        find(By.pkg(APP).desc("その他のオプション"))
         screenshot("app-unfolded")
     }
 
@@ -586,7 +586,7 @@ class AcceptanceTest {
         val TILE_BUTTON: BySelector = By.pkg("com.android.systemui").descContains("Override screen brightness")
         val JAPANESE_TILE: BySelector = By.pkg("com.android.systemui").descContains("輝度を一時的に上書きする")
         val SLIDER: BySelector = By.pkg(APP).clazz("android.widget.SeekBar")
-        val MENU_WORDS: Pattern = Pattern.compile("more", Pattern.CASE_INSENSITIVE)
+        val MENU_WORDS: Pattern = Pattern.compile("more|その他のオプション", Pattern.CASE_INSENSITIVE)
         const val SETTLE = 1_500L
         const val SHORT = 3_000L
         const val TIMEOUT = 20_000L
