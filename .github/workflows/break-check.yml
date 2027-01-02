@@ -1,0 +1,65 @@
+# Temporary, removed before this pull request can be merged: breaks the app on purpose and looks whether the tests notice.
+# A green job means that the tests noticed. Before use, change the branch, and copy the build and
+# test commands from this repository's acceptance.yml, and the newer versions of the actions too. When there are
+# several test commands, end all but the last with "|| true", so that the later ones run although the break
+# made an earlier one fail.
+name: Break check
+
+on:
+  push:
+    branches: [claude/project-thread-bhgyza]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: break-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  list:
+    runs-on: ubuntu-24.04
+    outputs:
+      ids: ${{ steps.list.outputs.ids }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 break-check/break-app.py verify
+      - id: list
+        run: |
+          if [ -s break-check/only.json ]; then echo "ids=$(tr -d '\n' < break-check/only.json)" >> "$GITHUB_OUTPUT"
+          else python3 break-check/break-app.py list >> "$GITHUB_OUTPUT"; fi
+
+  break:
+    needs: list
+    strategy:
+      fail-fast: false
+      max-parallel: 7
+      matrix:
+        id: ${{ fromJSON(needs.list.outputs.ids) }}
+    name: ${{ matrix.id }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - run: python3 break-check/break-app.py apply ${{ matrix.id }}
+      - run: ./gradlew :app:assembleAcceptance :acceptance:assembleAcceptance --console=plain
+      # The build is above, so that a break that does not even compile makes the job fail.
+      # The report prints which screens differ from the last passing run of main. That shows the breaks of the look only.
+      # Until main has passed once, there is nothing to compare with: check those breaks after that.
+      - name: Run the acceptance tests
+        continue-on-error: true
+        uses: 75py/android-acceptance@90760a6dd5506d4420a266303ac5c6c0400625ec # main
+        with:
+          build: 'true'
+          test: ./gradlew :acceptance:connectedAcceptanceAndroidTest --console=plain
+          name: break-${{ matrix.id }}
+      - run: python3 break-check/break-app.py check ${{ matrix.id }} acceptance-results/README.md
