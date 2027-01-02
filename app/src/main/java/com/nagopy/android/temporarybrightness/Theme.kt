@@ -41,7 +41,10 @@ private val Colors = lightColorScheme(
 
 /** The app bar and the steps. Smaller than usual, so that the longest Japanese step fits on one line. */
 private val Texts = Typography().run {
-    copy(titleLarge = titleLarge.copy(fontSize = 20.sp, fontWeight = FontWeight.Medium))
+    copy(
+            titleLarge = titleLarge.copy(fontSize = 20.sp, fontWeight = FontWeight.Medium),
+            bodyLarge = bodyLarge.copy(fontSize = 18.sp, lineHeight = 21.sp, letterSpacing = 0.sp)
+    )
 }
 
 @Composable
