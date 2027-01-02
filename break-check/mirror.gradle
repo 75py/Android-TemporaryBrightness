@@ -1,5 +1,0 @@
-// Maven Central answers 429 here. Google's mirror has the same files.
-def m='https://maven-central.storage-download.googleapis.com/maven2'
-def fix = { repos -> repos.withType(MavenArtifactRepository).configureEach { if (it.url.toString().contains('repo.maven.apache.org')) it.url = m } }
-beforeSettings { s -> fix(s.pluginManagement.repositories); fix(s.dependencyResolutionManagement.repositories) }
-allprojects { fix(buildscript.repositories); fix(repositories) }

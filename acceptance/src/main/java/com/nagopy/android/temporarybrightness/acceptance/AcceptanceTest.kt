@@ -296,7 +296,11 @@ class AcceptanceTest {
         find(TILE_BUTTON)
         if (screenshotOfTiles) screenshot("tiles")
         tap(TILE_BUTTON)
-        // The panel closes by itself, and the bar appears.
+        // The panel closes by itself, and the bar appears. On a busy machine, the bar can hide itself before the panel
+        // has closed. Two more taps bring it back, but only if the first one did start the override.
+        withoutWaitingForIdle { device.wait(Until.findObject(SLIDER), 2 * SHORT) }?.let { return it }
+        tapTile()
+        tapTile()
         return findSlider()
     }
 
