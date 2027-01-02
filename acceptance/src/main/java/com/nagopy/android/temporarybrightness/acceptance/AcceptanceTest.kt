@@ -269,12 +269,14 @@ class AcceptanceTest {
      * The bar stays for 5 seconds only. On a busy machine, the test otherwise waits up to 10 seconds for a
      * moment without any change on the screen before it looks at all.
      */
-    private fun findSlider(): UiObject2 {
+    private fun findSlider(): UiObject2 = withoutWaitingForIdle { find(SLIDER) }
+
+    private fun <T> withoutWaitingForIdle(action: () -> T): T {
         val configurator = Configurator.getInstance()
         val before = configurator.waitForIdleTimeout
         configurator.waitForIdleTimeout = POLL
         try {
-            return find(SLIDER)
+            return action()
         } finally {
             configurator.waitForIdleTimeout = before
         }
@@ -306,11 +308,15 @@ class AcceptanceTest {
         fail("The picture was taken too late to show the bar")
     }
 
+    /** Brings the bar back again if it hid itself before the test read where it is, as on a busy machine. */
     private fun dragTo(position: Float) {
-        bringBarBack()
-        val bounds = findSlider().visibleBounds
+        val bounds = (1..3).firstNotNullOfOrNull {
+            bringBarBack()
+            runCatching { withoutWaitingForIdle { device.findObject(SLIDER)?.visibleBounds } }.getOrNull()
+        }
+        assertNotNull("The bar hid itself before it could be dragged", bounds)
         device.swipe(
-            bounds.centerX() + bounds.width() / 4,
+            bounds!!.centerX() + bounds.width() / 4,
             bounds.centerY(),
             bounds.left + (bounds.width() * position).toInt(),
             bounds.centerY(),
